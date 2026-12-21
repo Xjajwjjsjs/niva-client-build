@@ -1,1 +1,41 @@
-# niva-client-build
+# NIVA Windows 客户端构建材料
+
+此项目记录基于 [Clash Verge Rev](https://github.com/clash-verge-rev/clash-verge-rev) 的第三方独立构建。原作者和贡献者保留原有版权，沿用 [GPLv3](LICENSE)。NIVA 对 WebDAV 客户端所作的修改日期为 2026-12-21。开发构建产物不代表正式发布。
+
+## 源码和补丁
+
+首次基线为 [v2.6.0 的固定提交](https://github.com/clash-verge-rev/clash-verge-rev/tree/a5f58a7f5a95eb59cba5e6b7bbe3bb858185c8fd)。[已检查的构建输入](windows/reviewed-inputs.json) 记录源码压缩包、组件和补丁摘要。基线文件只作复核之用。构建时以该次工作流提交的 windows/job.json 为准。若无该文件则暂未授权构建。以清单中的 commit 替换下方提交可取得相应完整源码，保留上游全部版权和许可证。
+
+```sh
+git -c core.autocrlf=false clone https://github.com/clash-verge-rev/clash-verge-rev.git source
+git -C source -c core.autocrlf=false checkout --detach a5f58a7f5a95eb59cba5e6b7bbe3bb858185c8fd
+git -C source apply --check ../patches/webdav-tls.patch
+git -C source apply ../patches/webdav-tls.patch
+```
+
+仅在清单包含 patch 且修改前摘要匹配时应用补丁。补丁从备份客户端中移除接受无效证书的设置。HTTPS WebDAV 服务必须提供可信且主机名匹配的证书。自签证书需要先正确建立信任。这个改动不强制 HTTP 地址升级为 HTTPS。未修改界面、包名、订阅逻辑、服务和代理内核。
+
+## 构建和验收
+
+Windows x64 构建使用 Rust 1.100.1 MSVC、Visual Studio C++、Windows SDK、WebView2、Node 26.15.0 和 pnpm 12.29.0。按上游发布流程执行以下命令。
+
+```powershell
+pnpm install --frozen-lockfile
+pnpm run prebuild x86_64-pc-windows-msvc
+'{"bundle":{"createUpdaterArtifacts":false}}' | Set-Content -Encoding ascii ..\bundle.json
+pnpm tauri build --target x86_64-pc-windows-msvc --bundles nsis --config ..\bundle.json -- --locked
+```
+
+独立构建不生成上游更新签名。构建脚本匹配清单内的 Mihomo、服务、插件和数据摘要。有些上游资源地址会滚动变化，内容不符即停止。Windows 安装和测试脚本专用于一次性 GitHub 托管虚拟机。测试使用本机合成数据，禁止使用用户配置。只有安装、架构、版本、签名状态、服务、核心、订阅和回环连接等全部核验通过才留存 CI 候选文件。有旧版时还核验覆盖升级。工作流没有群组发布功能。
+
+## 独立 TLS 测试
+
+在隔离的 Linux 环境中使用 Rust 1.100.1、OpenSSL 和 Git。进入 tls 目录后执行以下命令。
+
+```sh
+cargo fetch --locked --target x86_64-unknown-linux-gnu
+cargo build --frozen
+sh check.sh target/debug/webdav-tls-check
+```
+
+测试使用临时本机 CA，检查正常证书、未知签发方及错误主机名。此测试只覆盖 reqwest 客户端证书校验行为。Windows 应用仍须单独验收。

@@ -1,0 +1,51 @@
+name: Windows runner checks
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - '.github/workflows/preflight.yml'
+      - 'windows/*.ps1'
+      - 'windows/fixture.py'
+      - 'patches/*.patch'
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check Windows x64, tool availability and script syntax
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_ARCH -ne 'X64' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Unexpected environment' }
+          foreach ($tool in 'python.exe','git.exe','tar.exe','rustup.exe','curl.exe') {
+            $null = Get-Command $tool -ErrorAction Stop
+          }
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          if (!(& $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath)) { throw 'Visual C++ missing' }
+          foreach ($f in Get-ChildItem windows/*.ps1) {
+            $errors = $null
+            $null = [System.Management.Automation.Language.Parser]::ParseFile($f.FullName,[ref]$null,[ref]$errors)
+            if ($errors.Count) { throw "Syntax error in $($f.Name)" }
+          }
+          $job = Get-Content windows/reviewed-inputs.json -Raw | ConvertFrom-Json
+          if ((Get-FileHash patches/webdav-tls.patch).Hash -ne $job.patch.sha256) { throw 'Patch checksum mismatch' }
+          "Windows x64 verification environment available"
+          "Free GB " + [math]::Round((Get-PSDrive C).Free / 1GB)
+      - name: Test only the synthetic loopback fixture
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $p = Start-Process python.exe -ArgumentList '-u','windows/fixture.py' -PassThru
+          try {
+            $body = curl.exe -fsS --retry 5 --retry-connrefused --max-time 5 --noproxy '*' http://127.0.0.1:18080/fixture
+            if ($LASTEXITCODE -or ($body -join ' ') -notmatch 'NIVA-Fixture') { throw 'Fixture unavailable' }
+            $value = curl.exe -fsS --max-time 5 --noproxy 'none.invalid' --proxy http://127.0.0.1:18081 http://niva.test:18082/proof
+            if ($LASTEXITCODE -or $value -ne 'NIVA-LOOPBACK') { throw 'Loopback check failed' }
+          } finally {
+            if (!$p.HasExited) { Stop-Process -Id $p.Id }
+          }

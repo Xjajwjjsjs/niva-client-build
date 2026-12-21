@@ -1,0 +1,39 @@
+{
+  "approved": false,
+  "commit": "a5f58a7f5a95eb59cba5e6b7bbe3bb858185c8fd",
+  "expected": {
+    "src-tauri/resources/ASN.mmdb": "f539e23a2dfedeecfafe85b188fe22e647352dd3760f469d709f3ce2e7f2ea8e",
+    "src-tauri/resources/Country.mmdb": "5f1f154a7e42033876932006ecec6439569d021de000c7e00a6d32a7b7514cd9",
+    "src-tauri/resources/clash-verge-service-install.exe": "913f889640a12fc4c2e7649c8861a394ba7148bca73fde8cf51262b10cc2f62b",
+    "src-tauri/resources/clash-verge-service-uninstall.exe": "c131c8a4b35a2ff3f7483e5e7bb4b606a686a1da6de0c243c50dfa9922d11daf",
+    "src-tauri/resources/clash-verge-service.exe": "25790f77727c800a5b1311ca9fcbe45bf1bb06157d6108a8f7ffaab0416f5f6e",
+    "src-tauri/resources/enableLoopback.exe": "f0c328376bd5ae0ef3b0eb19ac1f343c24a9abfe7bc1008d3b2f6ef3573d04d1",
+    "src-tauri/resources/geoip.dat": "ccffaf79d3d76e0474ebdf5c9abc33cd6912f68a22898abddf32c8c063f0eeef",
+    "src-tauri/resources/geosite.dat": "2b349a80639f4bff8c31b8fe485d8149343c169028beaeded16599f2585fbce4",
+    "src-tauri/sidecar/verge-mihomo-alpha-x86_64-pc-windows-msvc.exe": "a80daa774fe91ef76f4cdb2041dde5daf140cb9840b71cff4b802d5e5979e788",
+    "src-tauri/sidecar/verge-mihomo-x86_64-pc-windows-msvc.exe": "ab30f18dbe4daa7923ce119287e6493c190a63eb18ca12ecbc00ab2549ae7a89"
+  },
+  "input": "cc6101a7faa7e05b830c4343d550f6579a4ac2a72592014fac1d47623321db2b",
+  "installed": {
+    "resources/ASN.mmdb": "f539e23a2dfedeecfafe85b188fe22e647352dd3760f469d709f3ce2e7f2ea8e",
+    "resources/Country.mmdb": "5f1f154a7e42033876932006ecec6439569d021de000c7e00a6d32a7b7514cd9",
+    "resources/clash-verge-service-install.exe": "913f889640a12fc4c2e7649c8861a394ba7148bca73fde8cf51262b10cc2f62b",
+    "resources/clash-verge-service-uninstall.exe": "c131c8a4b35a2ff3f7483e5e7bb4b606a686a1da6de0c243c50dfa9922d11daf",
+    "resources/clash-verge-service.exe": "25790f77727c800a5b1311ca9fcbe45bf1bb06157d6108a8f7ffaab0416f5f6e",
+    "resources/enableLoopback.exe": "f0c328376bd5ae0ef3b0eb19ac1f343c24a9abfe7bc1008d3b2f6ef3573d04d1",
+    "resources/geoip.dat": "ccffaf79d3d76e0474ebdf5c9abc33cd6912f68a22898abddf32c8c063f0eeef",
+    "resources/geosite.dat": "2b349a80639f4bff8c31b8fe485d8149343c169028beaeded16599f2585fbce4",
+    "verge-mihomo-alpha.exe": "a80daa774fe91ef76f4cdb2041dde5daf140cb9840b71cff4b802d5e5979e788",
+    "verge-mihomo.exe": "ab30f18dbe4daa7923ce119287e6493c190a63eb18ca12ecbc00ab2549ae7a89"
+  },
+  "patch": {
+    "after": "9ee2bc7d777fee27c67f9fafde460c47310166e50e3028d7b495db06bee6d858",
+    "before": "39fbd3d05b171a9d18b28efd0b9d0e6956736892bc672747e35acd623d0d8ec3",
+    "path": "src-tauri/src/core/backup.rs",
+    "sha256": "8a8ace59b3b8bfac3de48acaac40f04ad1735f8e3f257b8b974e598db0515bb7"
+  },
+  "plugin": "1620cdf739f459d1d83411f93648f29dcf947a910cc761e85ac79a69639d127d",
+  "previous": null,
+  "previousRun": null,
+  "version": "2.6.0"
+}

@@ -1,0 +1,73 @@
+name: NIVA Windows
+run-name: niva-${{ inputs.request }}
+on:
+  workflow_dispatch:
+    inputs:
+      request:
+        description: Unique release controller request ID
+        required: true
+        type: string
+      manifest:
+        description: SHA-256 of the reviewed job manifest
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: niva-windows-x64
+  cancel-in-progress: false
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 210
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      RUN_IDENTITY: ${{ inputs.request }}
+      MANIFEST_DIGEST: ${{ inputs.manifest }}
+      CARGO_BUILD_JOBS: '3'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Verify reviewed inputs
+        id: inputs
+        run: ./windows/ci.ps1 prepare
+      - name: Fetch prior tested installer for upgrade check
+        if: steps.inputs.outputs.previous != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: verified-x64
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.inputs.outputs.previous }}
+          path: C:/ncb/previous
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.15.0'
+          package-manager-cache: false
+      - name: Install versioned tools
+        run: |
+          npm.cmd install -g pnpm@12.29.0 --ignore-scripts --no-audit
+          if ($LASTEXITCODE) { throw 'pnpm' }
+          rustup toolchain install 1.100.1 --profile minimal --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE) { throw 'Rust' }
+          rustup default 1.100.1
+          if ($LASTEXITCODE) { throw 'toolchain' }
+      - name: Compile source and check Windows components
+        run: ./windows/ci.ps1 build
+      - name: Verify installation, service, core and synthetic subscription
+        timeout-minutes: 25
+        run: ./windows/ci.ps1 test
+      - name: Return only tested candidate and proof
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verified-x64
+          path: |
+            C:/ncb/candidate.exe
+            C:/ncb/proof.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
