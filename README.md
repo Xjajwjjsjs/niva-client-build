@@ -51,3 +51,8 @@ sh check.sh target/debug/webdav-tls-check
 ui=source/src/components/setting/mods
 node tls/panel-check.mjs "$ui/web-ui-viewer.tsx" source/src/services/webdav-status.ts "$ui/backup-config-viewer.tsx" "$ui/backup-webdav-dialog.tsx" source/src/components/home/ip-info-card.tsx
 ```
+
+
+## x64 安装包压缩
+
+本分支保留上游 NSIS 固实压缩并使用 128 MiB 字典，便于通过原文件分发。构建脚本在临时目录内复制已核对的上游模板，在 SetCompressor 后插入 SetCompressorDictSize 128，然后由 Tauri 的 bundle.windows.nsis.template 设置选用副本。编译前后核对模板摘要。所有安装文件、服务、内核及验收条件保持一致。安装时需要额外的解压内存。

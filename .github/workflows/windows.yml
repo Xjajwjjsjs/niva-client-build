@@ -15,7 +15,7 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: niva-windows-x64
+  group: niva-windows-x64-lzma128
   cancel-in-progress: false
 jobs:
   windows:
