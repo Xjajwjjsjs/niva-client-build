@@ -26,6 +26,18 @@ fn webdav_redirects() -> reqwest::redirect::Policy {
         }
     })
 }
+async fn confirm_upload(
+    value: &str,
+    show: impl FnOnce(std::string::String, tokio::sync::oneshot::Sender<bool>),
+) -> bool {
+    let Ok(url) = reqwest::Url::parse(value) else { return false };
+    if !valid_endpoint(&url) {
+        return false;
+    }
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    show(url.origin().ascii_serialization(), tx);
+    rx.await.unwrap_or(false)
+}
 // END transport
 
 // BEGIN commands
@@ -60,6 +72,17 @@ async fn main() {
     }
     assert!(allow_app_command("get_app_uptime","other","other",true));
     println!("PASS command guard truth table");
+    let dest = "https://example.invalid:8443/private?hidden=value";
+    assert!(confirm_upload(dest, |origin, tx| {
+        assert_eq!(origin, "https://example.invalid:8443");
+        tx.send(true).unwrap();
+    }).await);
+    assert!(!confirm_upload(dest, |_, tx| tx.send(false).unwrap()).await);
+    assert!(!confirm_upload(dest, |_, tx| drop(tx)).await);
+    for bad in ["http://example.invalid/", "https://user:pw@example.invalid/", "invalid"] {
+        assert!(!confirm_upload(bad, |_, _| panic!("invalid URL reached prompt")).await);
+    }
+    println!("PASS per-upload consent, cancellation, missing response and origin privacy");
     let builder = reqwest::Client::builder()
         .use_rustls_tls()
         .https_only(true)

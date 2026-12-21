@@ -1,6 +1,6 @@
 --- a/src-tauri/src/core/backup.rs
 +++ b/src-tauri/src/core/backup.rs
-@@ -17,6 +17,32 @@
+@@ -17,6 +17,44 @@
  use tokio::{fs, time::timeout};
  use tristr::alias::String;
  
@@ -29,18 +29,71 @@
 +        }
 +    })
 +}
++async fn confirm_upload(
++    value: &str,
++    show: impl FnOnce(std::string::String, tokio::sync::oneshot::Sender<bool>),
++) -> bool {
++    let Ok(url) = reqwest::Url::parse(value) else { return false };
++    if !valid_endpoint(&url) {
++        return false;
++    }
++    let (tx, rx) = tokio::sync::oneshot::channel();
++    show(url.origin().ascii_serialization(), tx);
++    rx.await.unwrap_or(false)
++}
 +
  const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
  
  const TIMEOUT_UPLOAD: u64 = 300;
-@@ -101,20 +127,18 @@
+@@ -65,7 +103,7 @@
+     }
+ 
+     async fn get_client(&self, op: Operation) -> Result<reqwest_dav::Client, Error> {
+-        {
++        if op != Operation::Upload {
+             let clients_map = self.clients.load();
+             if let Some(client) = clients_map.get(&op) {
+                 return Ok(client.clone());
+@@ -73,7 +111,7 @@
+         }
+ 
+         let config = {
+-            let existing_config = self.config.load();
++            let existing_config = if op == Operation::Upload { None } else { self.config.load_full() };
+ 
+             if let Some(cfg_arc) = existing_config.clone() {
+                 (*cfg_arc).clone()
+@@ -96,25 +134,40 @@
+                     password: verge.webdav_password.clone().unwrap_or_default(),
+                 };
+ 
+-                self.config.store(Some(Arc::new(config.clone())));
++                if op != Operation::Upload {
++                    self.config.store(Some(Arc::new(config.clone())));
++                }
+                 config
              }
          };
- 
++
 +        if !validate_webdav_url(config.url.as_str()) {
 +            return Err(anyhow::Error::msg("A valid WebDAV HTTPS URL is required"));
 +        }
 +
++        if op == Operation::Upload {
++            use tauri_plugin_dialog::{DialogExt as _, MessageDialogButtons, MessageDialogKind};
++            let approved = confirm_upload(config.url.as_str(), |origin, tx| {
++                crate::core::notify::handle::Handle::app_handle().dialog()
++                    .message(format!("将向 {origin} 上传备份。该服务器可读取订阅、节点和代理设置。仅在信任此服务器时继续。是否上传？"))
++                    .title("确认上传 WebDAV 备份")
++                    .kind(MessageDialogKind::Warning)
++                    .buttons(MessageDialogButtons::YesNo)
++                    .show(move |yes| { let _ = tx.send(yes); });
++            }).await;
++            if !approved {
++                return Err(anyhow::Error::msg("WebDAV upload cancelled"));
++            }
++        }
+ 
          let client = reqwest_dav::ClientBuilder::new()
              .set_agent(
                  reqwest::Client::builder()
@@ -60,6 +113,64 @@
                      .build()?,
              )
              .set_host(config.url.into())
+@@ -165,7 +218,7 @@
+             logging!(info, Type::Backup, "Successfully created backup directory");
+         }
+ 
+-        {
++        if op != Operation::Upload {
+             self.clients.rcu(|clients_map| {
+                 let mut new_map = (**clients_map).clone();
+                 new_map.insert(op, client.clone());
+@@ -181,11 +234,11 @@
+         self.clients.store(Arc::new(HashMap::new()));
+     }
+ 
+-    pub async fn upload(&self, file_path: PathBuf, file_name: String) -> Result<(), Error> {
++    pub async fn upload(&self) -> Result<(), Error> {
+         let client = self.get_client(Operation::Upload).await?;
++        let file_name = backup_name();
++        let file_content = write_backup(std::io::Cursor::new(Vec::<u8>::new())).await?.into_inner();
+         let webdav_path: String = format!("{}/{}", dirs::BACKUP_DIR, file_name).into();
+-
+-        let file_content = fs::read(&file_path).await?;
+ 
+         let backoff = ConstantBuilder::default()
+             .with_delay(Duration::from_millis(500))
+@@ -268,13 +321,22 @@
+     multi_status.responses.into_iter().map(ListEntity::try_from).collect()
+ }
+ 
++fn backup_name() -> String {
++    let now = chrono::Local::now().format("%Y-%m-%d_%H-%M-%S").to_string();
++    format!("{OS}-backup-{now}.zip").into()
++}
++
+ pub async fn create_backup() -> Result<(String, PathBuf), Error> {
+-    let now = chrono::Local::now().format("%Y-%m-%d_%H-%M-%S").to_string();
+-    let zip_file_name: String = format!("{OS}-backup-{now}.zip").into();
++    let zip_file_name = backup_name();
+     let zip_path = temp_dir().join(zip_file_name.as_str());
+ 
+     let value = zip_path.clone();
+     let file = AsyncHandler::spawn_blocking(move || std::fs::File::create(&value)).await??;
++    write_backup(file).await?;
++    Ok((zip_file_name, zip_path))
++}
++
++async fn write_backup<W: std::io::Write + std::io::Seek + Send>(file: W) -> Result<W, Error> {
+     let mut archive = BackupWriter::new(file)?;
+ 
+     if let Ok(mut entries) = fs::read_dir(dirs::app_profiles_dir()?).await {
+@@ -317,6 +379,5 @@
+     archive
+         .start_file(dirs::PROFILE_YAML)?
+         .write_all(&fs::read(dirs::profiles_path()?).await?)?;
+-    archive.finish()?;
+-    Ok((zip_file_name, zip_path))
+-}
++    Ok(archive.finish()?)
++}
 --- a/src-tauri/src/cmd/webdav.rs
 +++ b/src-tauri/src/cmd/webdav.rs
 @@ -13,6 +13,11 @@
@@ -111,3 +222,78 @@
          }
      }
  }
+--- a/src-tauri/src/feat/backup.rs
++++ b/src-tauri/src/feat/backup.rs
+@@ -92,24 +92,10 @@
+ 
+ #[tracing::instrument(skip_all, level = "info")]
+ pub async fn create_backup_and_upload_webdav() -> Result<()> {
+-    let (file_name, temp_file_path) = backup::create_backup().await.map_err(|err| {
+-        logging!(error, Type::Backup, "Failed to create backup: {err:#}");
+-        err
+-    })?;
+-
+-    if let Err(err) = backup::WebDavClient::global()
+-        .upload(temp_file_path.clone(), file_name)
+-        .await
+-    {
+-        logging!(error, Type::Backup, "Failed to upload to WebDAV: {err:#}");
++    if let Err(err) = backup::WebDavClient::global().upload().await {
+         backup::WebDavClient::global().reset();
+         return Err(err);
+     }
+-
+-    if let Err(err) = temp_file_path.remove_if_exists().await {
+-        logging!(warn, Type::Backup, "Failed to remove temp file: {err:#}");
+-    }
+-
+     Ok(())
+ }
+ 
+--- a/src/components/setting/mods/web-ui-viewer.tsx
++++ b/src/components/setting/mods/web-ui-viewer.tsx
+@@ -1,4 +1,5 @@
+ import { Box, Button, Typography } from '@mui/material'
++import { ask } from '@tauri-apps/plugin-dialog'
+ import { useLockFn } from 'ahooks'
+ import type { Ref } from 'react'
+ import { useMemo, useState } from 'react'
+@@ -94,10 +95,34 @@
+           .trim()
+ 
+         url = url.replaceAll('%port', port || '9097')
+-        url = url.replaceAll(
+-          '%secret',
+-          encodeURIComponent(clashInfo.secret || ''),
+-        )
++        const secret = clashInfo.secret || ''
++        if (secret && url.includes('%secret')) {
++          const target = new URL(url.replaceAll('%secret', 'placeholder'))
++          const probe = new URL(url.replaceAll('%secret', 'verify'))
++          if (
++            !['https:', 'http:'].includes(target.protocol) ||
++            target.username || target.password ||
++            target.origin !== probe.origin
++          ) {
++            throw new Error('Invalid controller panel address')
++          }
++          const warning = target.protocol === 'http:' ? '此连接未加密。' : ''
++          const approved = await ask(
++            `将向 ${target.origin} 提供控制器密钥。该面板可读取密钥并控制代理，地址还可能保存在浏览器历史中。${warning}是否继续？`,
++            { title: '确认打开外部面板', kind: 'warning' },
++          )
++          if (!approved) return
++          try {
++            const finalUrl = new URL(url.replaceAll('%secret', encodeURIComponent(secret)))
++            if (target.origin !== finalUrl.origin || finalUrl.username || finalUrl.password) return
++            await openExternalUrl(finalUrl.href)
++          } catch {
++            throw new Error('Failed to open controller panel')
++          }
++          return
++        } else {
++          url = url.replaceAll('%secret', '')
++        }
+       }
+ 
+       await openExternalUrl(url)

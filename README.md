@@ -1,6 +1,6 @@
 # NIVA Windows 客户端构建材料
 
-此项目记录基于 [Clash Verge Rev](https://github.com/clash-verge-rev/clash-verge-rev) 的第三方独立构建。原作者和贡献者保留原有版权，沿用 [GPLv3](LICENSE)。NIVA 对 WebDAV 客户端及命令权限所作的修改日期为 2026-12-22。开发构建产物不代表正式发布。
+此项目记录基于 [Clash Verge Rev](https://github.com/clash-verge-rev/clash-verge-rev) 的第三方独立构建。原作者和贡献者保留原有版权，沿用 [GPLv3](LICENSE)。NIVA 对 WebDAV 客户端、外部面板和命令权限所作的修改日期为 2026-12-22。开发构建产物不代表正式发布。
 
 ## 源码和补丁
 
@@ -13,7 +13,7 @@ git -C source apply --check ../patches/webdav-tls.patch
 git -C source apply ../patches/webdav-tls.patch
 ```
 
-仅在清单包含 patch 且修改前摘要匹配时应用补丁。补丁从备份客户端中移除接受无效证书的设置。HTTPS WebDAV 服务必须提供可信且主机名匹配的证书。自签证书需要先正确建立信任。保存和连接均检查 WebDAV 地址。只允许 HTTPS，拒绝带凭据的 URL 和跨主机、跨端口或降级跳转。旧 HTTP 地址需手动更换。基于本版 Tauri 的来源检查，配置、订阅配置文件和备份命令限内置 main 窗口的 main 页面。备份仍包含配置，请只选择可信存储。未修改界面、包名、订阅逻辑、服务和代理内核。
+仅在清单包含 patch 且修改前摘要匹配时应用补丁。补丁从备份客户端中移除接受无效证书的设置。HTTPS WebDAV 服务必须提供可信且主机名匹配的证书。自签证书需要先正确建立信任。保存和连接均检查 WebDAV 地址。只允许 HTTPS，拒绝带凭据的 URL 和跨主机、跨端口或降级跳转。旧 HTTP 地址需手动更换。基于本版 Tauri 的来源检查，配置、订阅配置文件和备份命令限内置 main 窗口的 main 页面。每次上传前显示服务器来源并询问是否继续。远程备份在内存生成，服务器能读取配置和订阅，请只选择可信存储。外部面板需要控制器密钥时会再次确认，确认后密钥可能出现在浏览器历史中。增加了两处确认提示。包名、订阅逻辑、服务和代理内核保持原样。
 
 ## 构建和验收
 
@@ -39,3 +39,10 @@ sh check.sh target/debug/webdav-tls-check
 ```
 
 测试使用临时本机 CA，检查正常证书、未知签发方及错误主机名。还检查 HTTP、同源和跨源跳转、降级及循环跳转，并模拟命令调用参数。该项没有启动完整 Tauri 应用。Windows 应用仍须单独验收。
+
+
+在无网络的一次性 Node.js 24 环境运行下列测试。参数指向已应用补丁的固定提交。测试提取实际界面事件处理函数并模拟用户选择，不访问真实面板，不使用真实密钥。
+
+```sh
+node tls/panel-check.mjs source/src/components/setting/mods/web-ui-viewer.tsx
+```

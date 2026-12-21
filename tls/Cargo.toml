@@ -5,4 +5,4 @@ edition = "2024"
 publish = false
 [dependencies]
 reqwest = { version = "=0.13.5", features = ["json","cookies","gzip","rustls","form"] }
-tokio = { version = "=1.54.2", features = ["rt-multi-thread", "macros"] }
+tokio = { version = "=1.54.2", features = ["rt-multi-thread", "macros","sync"] }

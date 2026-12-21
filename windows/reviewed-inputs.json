@@ -27,7 +27,7 @@
     "verge-mihomo.exe": "ab30f18dbe4daa7923ce119287e6493c190a63eb18ca12ecbc00ab2549ae7a89"
   },
   "patch": {
-    "after": "9682d9e59802d918cc30b6e17135b93cc7bf1a8c5d79dbc089d45b951a4cc825",
+    "after": "7ca5e278bcfcffe9443596ea6d542497e636805565e60705ef23091bcf139ce8",
     "before": "39fbd3d05b171a9d18b28efd0b9d0e6956736892bc672747e35acd623d0d8ec3",
     "files": {
       "src-tauri/src/cmd/webdav.rs": {
@@ -35,16 +35,24 @@
         "before": "e7106a367236b3cd16fd5c1c2cde0f29579cea09f633d2376bdea24b5dc66ac5"
       },
       "src-tauri/src/core/backup.rs": {
-        "after": "9682d9e59802d918cc30b6e17135b93cc7bf1a8c5d79dbc089d45b951a4cc825",
+        "after": "7ca5e278bcfcffe9443596ea6d542497e636805565e60705ef23091bcf139ce8",
         "before": "39fbd3d05b171a9d18b28efd0b9d0e6956736892bc672747e35acd623d0d8ec3"
+      },
+      "src-tauri/src/feat/backup.rs": {
+        "after": "31e89b9c1fb11c50f2f3a7b0e7f82aee26add08c82ddbc7091adc1b4f8cf93ae",
+        "before": "d0fa7a84ecafc052a0654be97478f286ac5d1fc27710f6284f779bb237e59aca"
       },
       "src-tauri/src/lib.rs": {
         "after": "1792c81d536023f69b4bedcf3dea0c1d7f97b120423a6eb7f8ee78b29eecf718",
         "before": "1dfd4fe5aea2f9110e480be3835e07398b97c85830f124c7a31d1d28e09ada28"
+      },
+      "src/components/setting/mods/web-ui-viewer.tsx": {
+        "after": "1e6226d1daa08b336574c709b984944861820f53e0211d5936872275130114fc",
+        "before": "123b3f2f2fa5a2ed122285be3912105891355de1220403a99e1121a150a39aa6"
       }
     },
     "path": "src-tauri/src/core/backup.rs",
-    "sha256": "39e488ea3ada58fbf1e2f391c35d57c0547fa3d968555190c7e1bb1430565d8e"
+    "sha256": "eb3f1ccad7a5327caa2b22a1fc2d2f73e1798d98d81884bcc1596cd5bd9d2601"
   },
   "plugin": "1620cdf739f459d1d83411f93648f29dcf947a910cc761e85ac79a69639d127d",
   "previous": null,
