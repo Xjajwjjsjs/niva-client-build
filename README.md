@@ -13,7 +13,7 @@ git -C source apply --check ../patches/webdav-tls.patch
 git -C source apply ../patches/webdav-tls.patch
 ```
 
-仅在清单包含 patch 且修改前摘要匹配时应用补丁。补丁从备份客户端中移除接受无效证书的设置。HTTPS WebDAV 服务必须提供可信且主机名匹配的证书。自签证书需要先正确建立信任。保存和连接均检查 WebDAV 地址。只允许 HTTPS，拒绝带凭据的 URL 和跨主机、跨端口或降级跳转。旧 HTTP 地址需手动更换。基于本版 Tauri 的来源检查，配置、订阅配置文件和备份命令限内置 main 窗口的 main 页面。每次上传前显示服务器来源并询问是否继续。远程备份在内存生成，服务器能读取配置和订阅，请只选择可信存储。外部面板需要控制器密钥时会再次确认，确认后密钥可能出现在浏览器历史中。增加了两处确认提示。包名、订阅逻辑、服务和代理内核保持原样。
+仅在清单包含 patch 且修改前摘要匹配时应用补丁。补丁从备份客户端中移除接受无效证书的设置。HTTPS WebDAV 服务必须提供可信且主机名匹配的证书。自签证书需要先正确建立信任。保存和连接均检查 WebDAV 地址。只允许 HTTPS，拒绝带凭据的 URL 和跨主机、跨端口或降级跳转。旧 HTTP 地址需手动更换。基于本版 Tauri 的来源检查，配置、订阅配置文件和备份命令限内置 main 窗口的 main 页面。每次上传前显示服务器来源并询问是否继续。打开或保存设置时不再自动连接。手动刷新和查看远程历史仍会访问已配置的服务器。WebDAV 状态仅在内存中缓存，并清理旧版含凭据的状态项。远程备份在内存生成，服务器能读取配置和订阅，请只选择可信存储。外部面板需要控制器密钥时会再次确认，确认后密钥可能出现在浏览器历史中。增加了两处确认提示。包名、订阅逻辑、服务和代理内核保持原样。
 
 ## 构建和验收
 
@@ -44,5 +44,6 @@ sh check.sh target/debug/webdav-tls-check
 在无网络的一次性 Node.js 24 环境运行下列测试。参数指向已应用补丁的固定提交。测试提取实际界面事件处理函数并模拟用户选择，不访问真实面板，不使用真实密钥。
 
 ```sh
-node tls/panel-check.mjs source/src/components/setting/mods/web-ui-viewer.tsx
+ui=source/src/components/setting/mods
+node tls/panel-check.mjs "$ui/web-ui-viewer.tsx" source/src/services/webdav-status.ts "$ui/backup-config-viewer.tsx" "$ui/backup-webdav-dialog.tsx"
 ```

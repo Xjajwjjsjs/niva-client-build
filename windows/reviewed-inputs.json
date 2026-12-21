@@ -46,13 +46,25 @@
         "after": "1792c81d536023f69b4bedcf3dea0c1d7f97b120423a6eb7f8ee78b29eecf718",
         "before": "1dfd4fe5aea2f9110e480be3835e07398b97c85830f124c7a31d1d28e09ada28"
       },
+      "src/components/setting/mods/backup-config-viewer.tsx": {
+        "after": "e896be0b088c34a1c5080172b567c2f25836cab545c7aae0bdc30e0bfd2f5b9c",
+        "before": "520fea534b821812a23b24579a09ef695f48121e95fd9bf6cd9e3f9b84486eca"
+      },
+      "src/components/setting/mods/backup-webdav-dialog.tsx": {
+        "after": "98be2736988d933398510b1ee69bbeec8b24584ff97d810a1244ec9f513d099f",
+        "before": "5b733ebadb676f52d8e4fa7448d908acfaf6171937fdd715d31ea2a89c08a9e9"
+      },
       "src/components/setting/mods/web-ui-viewer.tsx": {
         "after": "1e6226d1daa08b336574c709b984944861820f53e0211d5936872275130114fc",
         "before": "123b3f2f2fa5a2ed122285be3912105891355de1220403a99e1121a150a39aa6"
+      },
+      "src/services/webdav-status.ts": {
+        "after": "9d97da86422749ca9a7a9e6883ca499132c626b2ebd3bdc4588bb244f91b2b25",
+        "before": "79ab479317533f739239420947a3e5f16821cada00f996c8e15df0a70b0caf31"
       }
     },
     "path": "src-tauri/src/core/backup.rs",
-    "sha256": "eb3f1ccad7a5327caa2b22a1fc2d2f73e1798d98d81884bcc1596cd5bd9d2601"
+    "sha256": "439f4bdec1f7e425611ed00a38cdad164ad4c4ff96b4ce141fcc3dda0cb863a3"
   },
   "plugin": "1620cdf739f459d1d83411f93648f29dcf947a910cc761e85ac79a69639d127d",
   "previous": null,

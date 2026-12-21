@@ -52,3 +52,36 @@ await invoke('file:///private?secret=%secret', true, ['error'])
 await invoke('https://panel.invalid/', false, ['open'])
 await invoke(target, false, ['open'], '')
 console.log('PASS 11 panel consent cases with synthetic secrets and a mocked opener')
+
+const cacheSource = readFileSync(process.argv[3], 'utf8')
+const configSource = readFileSync(process.argv[4], 'utf8')
+const dialogSource = readFileSync(process.argv[5], 'utf8')
+assert.doesNotMatch(configSource, /onInit|onSaveSuccess|useEffect|listWebDavBackup/)
+assert.doesNotMatch(dialogSource, /onInit|onSaveSuccess/)
+assert.match(configSource, /onClick=\{onRefresh\}/)
+assert.match(dialogSource, /onRefresh=\{refreshWebdav\}/)
+const cacheCode = stripTypeScriptTypes(cacheSource).replaceAll('export const ', 'const ')
+const oldKey = 'webdav_status_cache'
+const persistent = new Map([['unrelated', 'preserved'], [oldKey, 'synthetic_old']])
+const ok = []
+const storage = {
+  removeItem: k => { ok.push(k); persistent.delete(k) },
+  getItem: () => { throw Error('legacy cache read') },
+  setItem: () => { throw Error('unexpected write') },
+}
+const init = localStorage => runInNewContext(cacheCode +
+  '\n;({buildWebdavSignature, getWebdavStatus, setWebdavStatus})', {localStorage}, {timeout:500})
+const test = init(storage)
+assert.deepEqual(ok, [oldKey])
+assert.deepEqual([...persistent], [['unrelated','preserved']])
+const cfg = {webdav_url:'https://example.invalid',webdav_username:'fixture',webdav_password:secret}
+const id = test.buildWebdavSignature(cfg)
+test.setWebdavStatus(id,'ready')
+assert.equal(test.getWebdavStatus(id), 'ready')
+assert.equal(test.getWebdavStatus(test.buildWebdavSignature({...cfg, webdav_password:'different'})), 'unknown')
+assert.equal(init(storage).getWebdavStatus(id), 'unknown')
+assert.equal(init({removeItem:()=>{throw Error('restricted')}}).getWebdavStatus(id),'unknown')
+test.setWebdavStatus('','unknown')
+assert.equal(test.getWebdavStatus(id),'unknown')
+assert.deepEqual([...persistent], [['unrelated','preserved']])
+console.log('PASS memory-only status, legacy cache removal, cache isolation and manual refresh wiring')

@@ -297,3 +297,142 @@
        }
  
        await openExternalUrl(url)
+--- a/src/components/setting/mods/backup-config-viewer.tsx
++++ b/src/components/setting/mods/backup-config-viewer.tsx
+@@ -1,6 +1,6 @@
+ import { Button, Grid, Stack, TextField } from '@mui/material'
+ import { useLockFn } from 'ahooks'
+-import { memo, useEffect, useRef } from 'react'
++import { memo, useRef } from 'react'
+ import { useForm } from 'react-hook-form'
+ import { useTranslation } from 'react-i18next'
+ 
+@@ -10,25 +10,20 @@
+ import { errorDetail, showNotice } from '@/services/notice-service'
+ import {
+   buildWebdavSignature,
+-  getWebdavStatus,
+   setWebdavStatus,
+ } from '@/services/webdav-status'
+ import { isValidUrl } from '@/utils/network'
+ 
+ interface BackupConfigViewerProps {
+   onBackupSuccess: () => Promise<void>
+-  onSaveSuccess: (signature?: string) => Promise<void>
+   onRefresh: () => Promise<void>
+-  onInit: () => Promise<void>
+   setLoading: (loading: boolean) => void
+ }
+ 
+ export const BackupConfigViewer = memo(
+   ({
+     onBackupSuccess,
+-    onSaveSuccess,
+     onRefresh,
+-    onInit,
+     setLoading,
+   }: BackupConfigViewerProps) => {
+     const { t } = useTranslation()
+@@ -53,20 +48,6 @@
+       (webdav_url ?? '') !== url ||
+       (webdav_username ?? '') !== username ||
+       (webdav_password ?? '') !== password
+-
+-    const webdavSignature = buildWebdavSignature(verge)
+-    const webdavStatus = getWebdavStatus(webdavSignature)
+-    const shouldAutoInit = webdavStatus !== 'failed'
+-
+-    useEffect(() => {
+-      if (!webdav_url || !webdav_username || !webdav_password) {
+-        return
+-      }
+-      if (!shouldAutoInit) {
+-        return
+-      }
+-      void onInit()
+-    }, [webdav_url, webdav_username, webdav_password, onInit, shouldAutoInit])
+ 
+     const checkForm = () => {
+       const username = usernameRef.current?.value.trim()
+@@ -126,7 +107,6 @@
+         )
+         setWebdavStatus(signature, 'unknown')
+         showNotice.success('settings.modals.backup.messages.webdavConfigSaved')
+-        if (!isClearing) await onSaveSuccess(signature)
+       } catch (error) {
+         showNotice.error(
+           'settings.modals.backup.messages.webdavConfigSaveFailed',
+--- a/src/components/setting/mods/backup-webdav-dialog.tsx
++++ b/src/components/setting/mods/backup-webdav-dialog.tsx
+@@ -90,9 +90,7 @@
+             await refreshSilently()
+             onBackupSuccess?.()
+           }}
+-          onSaveSuccess={refreshSilently}
+           onRefresh={refreshWebdav}
+-          onInit={refreshSilently}
+         />
+       </Box>
+     </BaseDialog>
+--- a/src/services/webdav-status.ts
++++ b/src/services/webdav-status.ts
+@@ -1,12 +1,13 @@
+ export type WebdavStatus = 'unknown' | 'ready' | 'failed'
+ 
+-interface WebdavStatusCache {
+-  signature: string
+-  status: WebdavStatus
+-  updatedAt: number
++// Only the UI's status cache is disposable. Never read or persist its old credential payload.
++try {
++  if (typeof localStorage !== 'undefined') localStorage.removeItem('webdav_status_cache')
++} catch {
++  // A restricted WebView may not expose localStorage.
+ }
+ 
+-const WEBDAV_STATUS_KEY = 'webdav_status_cache'
++let cached: { signature: string; status: WebdavStatus } | undefined
+ 
+ export const buildWebdavSignature = (
+   verge?: Pick<
+@@ -23,37 +24,9 @@
+   return JSON.stringify([url, username, password])
+ }
+ 
+-const canUseStorage = () => typeof localStorage !== 'undefined'
+-
+-export const getWebdavStatus = (signature: string): WebdavStatus => {
+-  if (!signature || !canUseStorage()) return 'unknown'
+-
+-  const raw = localStorage.getItem(WEBDAV_STATUS_KEY)
+-  if (!raw) return 'unknown'
+-
+-  try {
+-    const data = JSON.parse(raw) as Partial<WebdavStatusCache>
+-    if (!data || data.signature !== signature) return 'unknown'
+-    return data.status === 'ready' || data.status === 'failed'
+-      ? data.status
+-      : 'unknown'
+-  } catch {
+-    return 'unknown'
+-  }
+-}
++export const getWebdavStatus = (signature: string): WebdavStatus =>
++  cached && signature && cached.signature === signature ? cached.status : 'unknown'
+ 
+ export const setWebdavStatus = (signature: string, status: WebdavStatus) => {
+-  if (!canUseStorage()) return
+-  if (!signature) {
+-    localStorage.removeItem(WEBDAV_STATUS_KEY)
+-    return
+-  }
+-
+-  const payload: WebdavStatusCache = {
+-    signature,
+-    status,
+-    updatedAt: Date.now(),
+-  }
+-
+-  localStorage.setItem(WEBDAV_STATUS_KEY, JSON.stringify(payload))
++  cached = signature ? { signature, status } : undefined
+ }
