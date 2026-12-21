@@ -27,7 +27,7 @@
     "verge-mihomo.exe": "ab30f18dbe4daa7923ce119287e6493c190a63eb18ca12ecbc00ab2549ae7a89"
   },
   "patch": {
-    "after": "7ca5e278bcfcffe9443596ea6d542497e636805565e60705ef23091bcf139ce8",
+    "after": "3d02b427ac7410b0de3f8e29e56e494d2c0886adb9f3bd4d06a2fe614f03ce9d",
     "before": "39fbd3d05b171a9d18b28efd0b9d0e6956736892bc672747e35acd623d0d8ec3",
     "files": {
       "src-tauri/src/cmd/webdav.rs": {
@@ -35,11 +35,11 @@
         "before": "e7106a367236b3cd16fd5c1c2cde0f29579cea09f633d2376bdea24b5dc66ac5"
       },
       "src-tauri/src/core/backup.rs": {
-        "after": "7ca5e278bcfcffe9443596ea6d542497e636805565e60705ef23091bcf139ce8",
+        "after": "3d02b427ac7410b0de3f8e29e56e494d2c0886adb9f3bd4d06a2fe614f03ce9d",
         "before": "39fbd3d05b171a9d18b28efd0b9d0e6956736892bc672747e35acd623d0d8ec3"
       },
       "src-tauri/src/feat/backup.rs": {
-        "after": "31e89b9c1fb11c50f2f3a7b0e7f82aee26add08c82ddbc7091adc1b4f8cf93ae",
+        "after": "668ccf1d04d7bb53f83fad39668968663f098b3c6e7ca67cd20059775f603522",
         "before": "d0fa7a84ecafc052a0654be97478f286ac5d1fc27710f6284f779bb237e59aca"
       },
       "src-tauri/src/feat/core_upgrade.rs": {
@@ -54,6 +54,10 @@
         "after": "3667ab247ddd285a84cd230dbf7a9ee773c3f250de2d17d30f2eb26269d9827b",
         "before": "0cc78cd9ed933c68f586da3ad1c8285896958d17597bfcf6c171df829b052afb"
       },
+      "src/components/home/ip-info-card.tsx": {
+        "after": "9621db2394652c5998c68abb8371b0936666ab40f34e498b952fc248d6098bcd",
+        "before": "8865bb3d938cd476ab1af70f1df586d75ae1d66796c6314c41dcb1a3b751f752"
+      },
       "src/components/setting/mods/backup-config-viewer.tsx": {
         "after": "e896be0b088c34a1c5080172b567c2f25836cab545c7aae0bdc30e0bfd2f5b9c",
         "before": "520fea534b821812a23b24579a09ef695f48121e95fd9bf6cd9e3f9b84486eca"
@@ -63,7 +67,7 @@
         "before": "5b733ebadb676f52d8e4fa7448d908acfaf6171937fdd715d31ea2a89c08a9e9"
       },
       "src/components/setting/mods/web-ui-viewer.tsx": {
-        "after": "1e6226d1daa08b336574c709b984944861820f53e0211d5936872275130114fc",
+        "after": "86f5325d0826ac9e30f1e405478c00e44150a31935191fec3eb78153f13afd57",
         "before": "123b3f2f2fa5a2ed122285be3912105891355de1220403a99e1121a150a39aa6"
       },
       "src/services/webdav-status.ts": {
@@ -72,7 +76,7 @@
       }
     },
     "path": "src-tauri/src/core/backup.rs",
-    "sha256": "58bf1da51f7ccaae182de59264ff59488ae4a515a13026d8bb8844cc6fa44dff"
+    "sha256": "db00687f794e7de86f7b779176d4c90d3090ce396986fa7ef87576acb8d0af20"
   },
   "plugin": "1620cdf739f459d1d83411f93648f29dcf947a910cc761e85ac79a69639d127d",
   "previous": null,

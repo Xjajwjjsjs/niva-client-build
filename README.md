@@ -13,7 +13,7 @@ git -C source apply --check ../patches/webdav-tls.patch
 git -C source apply ../patches/webdav-tls.patch
 ```
 
-仅在清单包含 patch 且修改前摘要匹配时应用补丁。补丁从备份客户端中移除接受无效证书的设置。HTTPS WebDAV 服务必须提供可信且主机名匹配的证书。自签证书需要先正确建立信任。保存和连接均检查 WebDAV 地址。只允许 HTTPS，拒绝带凭据的 URL 和跨主机、跨端口或降级跳转。旧 HTTP 地址需手动更换。基于本版 Tauri 的来源检查，配置、订阅配置文件和备份命令限内置 main 窗口的 main 页面。每次上传前显示服务器来源并询问是否继续。打开或保存设置时不再自动连接。手动刷新和查看远程历史仍会访问已配置的服务器。WebDAV 状态仅在内存中缓存，并清理旧版含凭据的状态项。远程备份在内存生成，服务器能读取配置和订阅，请只选择可信存储。外部面板需要控制器密钥时会再次确认，确认后密钥可能出现在浏览器历史中。增加了两处确认提示。包名、订阅逻辑、服务和内核二进制保持原样。
+仅在清单包含 patch 且修改前摘要匹配时应用补丁。补丁从备份客户端中移除接受无效证书的设置。HTTPS WebDAV 服务必须提供可信且主机名匹配的证书。自签证书需要先正确建立信任。保存和连接均检查 WebDAV 地址。只允许 HTTPS，拒绝带凭据的 URL 和跨主机、跨端口或降级跳转。旧 HTTP 地址需手动更换。基于本版 Tauri 的来源检查，配置、订阅配置文件和备份命令限内置 main 窗口的 main 页面。每次上传前显示服务器来源并询问是否继续。打开或保存设置时不再自动连接。手动刷新和查看远程历史仍会访问已配置的服务器。WebDAV 状态仅在内存中缓存，并清理旧版含凭据的状态项。远程备份在内存生成，服务器能读取配置和订阅，请只选择可信存储。外部面板打开前会询问，确认后也不会自动填入控制器密钥。旧链接中的密钥占位符会被清空。面板如需登录，请自行判断目标是否可信。首页仅在手动点击时查询出口 IP，查询服务可见出口地址及客户端版本。包名、订阅逻辑、服务和内核二进制保持原样。
 
 手动升级 Mihomo 时，沿用用户已选的网络路径访问 GitHub 官方公开版本接口，查询指定版本的资产记录，不附带用户订阅和账户信息。下载的压缩包必须匹配版本、发行渠道、文件名、URL、大小及 SHA-256，验证通过才允许解包和运行。元数据不允许重定向。API 访问受限、摘要不可用或内容变化时会停止本次升级。GitHub 同时托管文件和摘要，不能证明上游构建可重现。
 
@@ -49,5 +49,5 @@ sh check.sh target/debug/webdav-tls-check
 
 ```sh
 ui=source/src/components/setting/mods
-node tls/panel-check.mjs "$ui/web-ui-viewer.tsx" source/src/services/webdav-status.ts "$ui/backup-config-viewer.tsx" "$ui/backup-webdav-dialog.tsx"
+node tls/panel-check.mjs "$ui/web-ui-viewer.tsx" source/src/services/webdav-status.ts "$ui/backup-config-viewer.tsx" "$ui/backup-webdav-dialog.tsx" source/src/components/home/ip-info-card.tsx
 ```

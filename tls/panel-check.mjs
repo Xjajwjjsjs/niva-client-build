@@ -9,10 +9,12 @@ const end = source.indexOf('\n  })', start)
 assert.ok(start > 0 && end > start)
 const code = stripTypeScriptTypes(source.slice(start, end + 5))
 const secret = 'synthetic/only?&x'
-async function invoke(input, approved, expected, token = secret) {
+assert.doesNotMatch(source,/clashInfo\s*(?:\?\.|\.)secret|encodeURIComponent\(secret\)|&secret=%secret/)
+let reads = 0
+async function invoke(input, approved, expected, server = '127.0.0.1:9001') {
   const events = []
   const ctx = {
-    URL, useLockFn: x => x, clashInfo: {server: '127.0.0.1:9001', secret: token},
+    URL, useLockFn: f => f, clashInfo: {server, get secret() {reads++; throw Error('unexpected key access')}},
     ask: async text => {
       events.push(['prompt', text])
       if (approved === 'error') throw Error('dialog unavailable')
@@ -24,16 +26,16 @@ async function invoke(input, approved, expected, token = secret) {
     },
     showNotice: {error: (label, e) => events.push(['error', String(e)])},
   }
-  await runInNewContext(code + '\nhandleOpenUrl', ctx, { timeout: 500 })(input)
+  await runInNewContext(code + '\nhandleOpenUrl', ctx, {timeout:500})(input)
   assert.deepEqual(events.map(x=>x[0]), expected)
   for (const [event, val] of events) {
-    if (event === 'open') continue
     assert.ok(!val.includes(secret) && !val.includes(encodeURIComponent(secret)))
+    assert.ok(!val.includes('%secret'))
     if (event === 'prompt') {
-      assert.ok(val.includes(new URL(input).origin))
+      assert.ok(val.includes('不会自动提供控制器密钥'))
       assert.ok(!val.includes('private'))
-      assert.equal(val.includes('未加密'), input.startsWith('http:'))
     }
+    if (event === 'open') assert.doesNotMatch(val,/[?&#]secret=[^&#]/i)
   }
   return events
 }
@@ -41,17 +43,20 @@ const target = 'https://panel.invalid:8443/private?secret=%secret&port=%port'
 await invoke(target, false, ['prompt'])
 await invoke(target, 'error', ['prompt','error'])
 await invoke(target, 'open-error', ['prompt','open','error'])
-const granted = await invoke(target, true, ['prompt','open'])
-assert.equal(new URL(granted[1][1]).searchParams.get('secret'), secret)
-assert.equal(new URL(granted[1][1]).searchParams.get('port'), '9001')
-await invoke('https://panel.invalid/#/setup?secret=%secret', false, ['prompt'])
-await invoke('http://panel.invalid/?secret=%secret', false, ['prompt'])
+const approved = await invoke(target, true, ['prompt','open'])
+assert.equal(new URL(approved[1][1]).searchParams.get('secret'), '')
+assert.equal(new URL(approved[1][1]).searchParams.get('port'), '9001')
+await invoke('https://panel.invalid/#/setup?secret=%secret', true, ['prompt','open'])
+await invoke('http://panel.invalid/?secret=%secret', true, ['prompt','open'])
 await invoke('https://%secret.invalid/', true, ['error'])
 await invoke('https://user@panel.invalid/?secret=%secret', true, ['error'])
 await invoke('file:///private?secret=%secret', true, ['error'])
-await invoke('https://panel.invalid/', false, ['open'])
-await invoke(target, false, ['open'], '')
-console.log('PASS 11 panel consent cases with synthetic secrets and a mocked opener')
+await invoke('https://panel.invalid/', false, ['prompt'])
+await invoke('https://panel.invalid/?secret=literal', true, ['error'])
+await invoke('https://panel.invalid/?h=%host&port=%port', true, ['prompt','open'])
+await invoke(target, true, ['error'], '127.0.0.1:9001?secret=literal')
+assert.equal(reads,0)
+console.log('PASS 13 panel cases, zero controller key reads or substitutions')
 
 const cacheSource = readFileSync(process.argv[3], 'utf8')
 const configSource = readFileSync(process.argv[4], 'utf8')
@@ -85,3 +90,40 @@ test.setWebdavStatus('','unknown')
 assert.equal(test.getWebdavStatus(id),'unknown')
 assert.deepEqual([...persistent], [['unrelated','preserved']])
 console.log('PASS memory-only status, legacy cache removal, cache isolation and manual refresh wiring')
+
+const card = readFileSync(process.argv[6], 'utf8')
+assert.doesNotMatch(card,/useEffect|useQuery|setInterval|setTimeout|useLocalStorage|ip-info-auto-refresh|countdown|onCountdownTick|autoRefresh/)
+assert.equal(card.match(/getIpInfo\s*\(/g).length, 1)
+assert.equal(card.match(/\bqueryIp\b/g).length,4)
+assert.equal(card.match(/onClick=\{queryIp\}/g).length,2)
+assert.match(card,/onRefresh=\{queryIp\}/)
+assert.match(card,/onClick=\{onRefresh\}/)
+const a = card.indexOf('const queryIp = useLockFn(')
+const b = card.indexOf('\n  })', a)
+assert.ok(a>0 && b>a)
+const callback = stripTypeScriptTypes(card.slice(a,b+5))
+const changes = []
+let calls = 0
+let fail = false
+const click = runInNewContext(callback+'\nqueryIp', {
+  useLockFn: fn=>fn, getIpInfo: async () => {
+    calls++
+    if(fail) throw Error('test-only')
+    return {country_code:'XX'}
+  },
+  setIpInfo: val=>changes.push(['data',val.country_code]),
+  setError: err=>changes.push(['error',Boolean(err)]),
+  setIsLoading: val=>changes.push(['busy',val]),
+},{timeout:500})
+assert.equal(calls,0)
+await click()
+assert.equal(calls,1)
+assert.deepEqual(changes, [['busy',true],['error',false],['data','XX'],['busy',false]])
+fail=true
+await click()
+assert.equal(calls,2)
+assert.deepEqual(changes.slice(4), [['busy',true],['error',false],['error',true],['busy',false]])
+fail=false
+await click()
+assert.equal(calls,3)
+console.log('PASS IP lookup only on click, including success, failure and manual retry')
