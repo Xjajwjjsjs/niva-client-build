@@ -4,6 +4,7 @@ $ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or $env:RUNNER_OS -ne 'Windows') { throw 'Only on disposable hosted Windows runners' }
 if ($env:RUN_IDENTITY -cnotmatch '^[a-f0-9]{32}$') {throw 'Bad request'}
 if ($env:MANIFEST_DIGEST -cnotmatch '^[a-f0-9]{64}$') {throw 'Bad digest'}
+if ($env:RUNNER_ARCH -ne 'ARM64' -or [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString() -ne 'Arm64') {throw 'Expected native Windows ARM64'}
 $root = 'C:\ncb'
 $manifest = Join-Path $PSScriptRoot 'job.json'
 if ((Get-FileHash $manifest).Hash -ne $env:MANIFEST_DIGEST) {throw 'Manifest mismatch'}
@@ -38,7 +39,7 @@ $job | ConvertTo-Json -Depth 10 | Set-Content -Encoding utf8 "$root\job.json"
 Copy-Item "$PSScriptRoot\fixture.py" $root
 & "$PSScriptRoot\test.ps1"
 $test = Get-Content "$root\done.json" -Raw | ConvertFrom-Json
-if (!$test.ok -or $test.sha256 -ne $job.input -or $test.version -ne $job.version -or !$test.core -or !$test.proxy -or !$test.service -or !$test.imported -or $test.upgrade -ne [bool]$job.previous -or $test.arch -ne 'x64' -or $test.signature -ne 'NotSigned') {throw 'Test failed'}
+if (!$test.ok -or $test.sha256 -ne $job.input -or $test.version -ne $job.version -or !$test.core -or !$test.proxy -or !$test.service -or !$test.imported -or $test.upgrade -ne [bool]$job.previous -or $test.arch -ne 'arm64' -or $test.signature -ne 'NotSigned') {throw 'Test failed'}
 if ((Get-FileHash "$root\candidate.exe").Hash -ne $job.input) {throw 'Candidate changed during test'}
 $test | Add-Member -NotePropertyMembers @{
   source=$job.commit; workflow=$env:GITHUB_SHA; run=$env:GITHUB_RUN_ID; manifest=$env:MANIFEST_DIGEST; request=$env:RUN_IDENTITY

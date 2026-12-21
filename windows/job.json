@@ -4,27 +4,27 @@
   "expected": {
     "src-tauri/resources/ASN.mmdb": "f539e23a2dfedeecfafe85b188fe22e647352dd3760f469d709f3ce2e7f2ea8e",
     "src-tauri/resources/Country.mmdb": "5f1f154a7e42033876932006ecec6439569d021de000c7e00a6d32a7b7514cd9",
-    "src-tauri/resources/clash-verge-service-install.exe": "913f889640a12fc4c2e7649c8861a394ba7148bca73fde8cf51262b10cc2f62b",
-    "src-tauri/resources/clash-verge-service-uninstall.exe": "c131c8a4b35a2ff3f7483e5e7bb4b606a686a1da6de0c243c50dfa9922d11daf",
-    "src-tauri/resources/clash-verge-service.exe": "25790f77727c800a5b1311ca9fcbe45bf1bb06157d6108a8f7ffaab0416f5f6e",
+    "src-tauri/resources/clash-verge-service-install.exe": "f617e01d8002175ed6c9e78d00314f8552697274992f2f82c0db78c5f658d391",
+    "src-tauri/resources/clash-verge-service-uninstall.exe": "d2522583887666ad85c22982125828836f0a3159eff566a01d46de322389a2b7",
+    "src-tauri/resources/clash-verge-service.exe": "fb0779ba087f10dc67c10082d05c93c92083d4a8fd5162e1cbba0fb8da899d69",
     "src-tauri/resources/enableLoopback.exe": "f0c328376bd5ae0ef3b0eb19ac1f343c24a9abfe7bc1008d3b2f6ef3573d04d1",
     "src-tauri/resources/geoip.dat": "ccffaf79d3d76e0474ebdf5c9abc33cd6912f68a22898abddf32c8c063f0eeef",
     "src-tauri/resources/geosite.dat": "2b349a80639f4bff8c31b8fe485d8149343c169028beaeded16599f2585fbce4",
-    "src-tauri/sidecar/verge-mihomo-alpha-x86_64-pc-windows-msvc.exe": "a80daa774fe91ef76f4cdb2041dde5daf140cb9840b71cff4b802d5e5979e788",
-    "src-tauri/sidecar/verge-mihomo-x86_64-pc-windows-msvc.exe": "ab30f18dbe4daa7923ce119287e6493c190a63eb18ca12ecbc00ab2549ae7a89"
+    "src-tauri/sidecar/verge-mihomo-aarch64-pc-windows-msvc.exe": "3e673a3fe151bc27648a04a48067512fc51cf2995703869d4d0ce4045b9a4d16",
+    "src-tauri/sidecar/verge-mihomo-alpha-aarch64-pc-windows-msvc.exe": "9b2a245cd63bc4247d55a1ccbbfe29a81272230c7da9959d63e8a3df32e1bbb2"
   },
   "input": "cc6101a7faa7e05b830c4343d550f6579a4ac2a72592014fac1d47623321db2b",
   "installed": {
     "resources/ASN.mmdb": "f539e23a2dfedeecfafe85b188fe22e647352dd3760f469d709f3ce2e7f2ea8e",
     "resources/Country.mmdb": "5f1f154a7e42033876932006ecec6439569d021de000c7e00a6d32a7b7514cd9",
-    "resources/clash-verge-service-install.exe": "913f889640a12fc4c2e7649c8861a394ba7148bca73fde8cf51262b10cc2f62b",
-    "resources/clash-verge-service-uninstall.exe": "c131c8a4b35a2ff3f7483e5e7bb4b606a686a1da6de0c243c50dfa9922d11daf",
-    "resources/clash-verge-service.exe": "25790f77727c800a5b1311ca9fcbe45bf1bb06157d6108a8f7ffaab0416f5f6e",
+    "resources/clash-verge-service-install.exe": "f617e01d8002175ed6c9e78d00314f8552697274992f2f82c0db78c5f658d391",
+    "resources/clash-verge-service-uninstall.exe": "d2522583887666ad85c22982125828836f0a3159eff566a01d46de322389a2b7",
+    "resources/clash-verge-service.exe": "fb0779ba087f10dc67c10082d05c93c92083d4a8fd5162e1cbba0fb8da899d69",
     "resources/enableLoopback.exe": "f0c328376bd5ae0ef3b0eb19ac1f343c24a9abfe7bc1008d3b2f6ef3573d04d1",
     "resources/geoip.dat": "ccffaf79d3d76e0474ebdf5c9abc33cd6912f68a22898abddf32c8c063f0eeef",
     "resources/geosite.dat": "2b349a80639f4bff8c31b8fe485d8149343c169028beaeded16599f2585fbce4",
-    "verge-mihomo-alpha.exe": "a80daa774fe91ef76f4cdb2041dde5daf140cb9840b71cff4b802d5e5979e788",
-    "verge-mihomo.exe": "ab30f18dbe4daa7923ce119287e6493c190a63eb18ca12ecbc00ab2549ae7a89"
+    "verge-mihomo-alpha.exe": "9b2a245cd63bc4247d55a1ccbbfe29a81272230c7da9959d63e8a3df32e1bbb2",
+    "verge-mihomo.exe": "3e673a3fe151bc27648a04a48067512fc51cf2995703869d4d0ce4045b9a4d16"
   },
   "patch": {
     "after": "3d02b427ac7410b0de3f8e29e56e494d2c0886adb9f3bd4d06a2fe614f03ce9d",

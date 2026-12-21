@@ -51,3 +51,7 @@ sh check.sh target/debug/webdav-tls-check
 ui=source/src/components/setting/mods
 node tls/panel-check.mjs "$ui/web-ui-viewer.tsx" source/src/services/webdav-status.ts "$ui/backup-config-viewer.tsx" "$ui/backup-webdav-dialog.tsx" source/src/components/home/ip-info-card.tsx
 ```
+
+## Windows ARM64
+
+本分支在 Windows 11 ARM64 上编译与测试。上述构建步骤的目标改用 aarch64-pc-windows-msvc。核心与服务均使用相应的 ARM64 输入，安装后验证主程序为 ARM64。
