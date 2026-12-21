@@ -1,5 +1,6 @@
 name: Windows runner checks
 on:
+  workflow_dispatch:
   push:
     branches: [main, master]
     paths:
@@ -48,4 +49,29 @@ jobs:
             if ($LASTEXITCODE -or $value -ne 'NIVA-LOOPBACK') { throw 'Loopback check failed' }
           } finally {
             if (!$p.HasExited) { Stop-Process -Id $p.Id }
+          }
+      - name: Verify inherited backup ACL with synthetic files in the user profile
+        if: github.event_name == 'workflow_dispatch'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = [Environment]::GetFolderPath('ApplicationData')
+          if (!$root -or $root -ne $env:APPDATA) { throw 'Roaming data location mismatch' }
+          $dir = Join-Path $root ('niva-local-test-' + [guid]::NewGuid().ToString('N'))
+          $user = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+          $allowed = @($user, 'S-1-5-18', 'S-1-5-32-544')
+          New-Item -ItemType Directory -Path $dir | Out-Null
+          try {
+            foreach ($name in 'verge.yaml','profiles.yaml','backup.zip') {
+              $file = Join-Path $dir $name
+              [IO.File]::WriteAllText($file, 'synthetic-local-data')
+              $acl = Get-Acl -LiteralPath $file
+              $rules = @($acl.GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier]) | Where-Object { $_.AccessControlType -eq 'Allow' -and !($_.PropagationFlags -band [Security.AccessControl.PropagationFlags]::InheritOnly) })
+              if (!$rules.Count -or !$acl.AreAccessRulesCanonical) { throw 'Missing or nonstandard access policy' }
+              if ($rules | Where-Object { $_.IdentityReference.Value -notin $allowed }) { throw 'Access extends beyond the current account, system and administrators' }
+              if ([IO.File]::ReadAllText($file) -ne 'synthetic-local-data') { throw 'Local user could not round-trip data' }
+            }
+            'PASS - synthetic files under Roaming AppData have no additional allow entries'
+          } finally {
+            Remove-Item -LiteralPath $dir -Recurse
           }
