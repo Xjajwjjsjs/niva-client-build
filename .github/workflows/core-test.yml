@@ -1,0 +1,79 @@
+name: Check Mihomo update integrity
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/core-test.yml'
+      - 'tls/**'
+      - 'patches/*.patch'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify patch against pinned sources without building the client
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $job = Get-Content windows/reviewed-inputs.json -Raw | ConvertFrom-Json
+          if ($job.commit -notmatch '^[0-9a-f]{40}$' -or $job.approved) { throw 'Invalid test source' }
+          $patch = (Resolve-Path patches/webdav-tls.patch).Path
+          if ((Get-FileHash $patch).Hash -ne $job.patch.sha256) { throw 'Patch hash' }
+          $src = New-Item -Type Directory "$env:RUNNER_TEMP/source"
+          $tgz = "$env:RUNNER_TEMP/source.tgz"
+          Invoke-WebRequest "https://codeload.github.com/clash-verge-rev/clash-verge-rev/tar.gz/$($job.commit)" -OutFile $tgz -MaximumRedirection 0
+          if ((Get-FileHash $tgz).Hash -ne $job.input) { throw 'Archive hash' }
+          tar.exe -xzf $tgz -C $src --strip-components=1
+          if ($LASTEXITCODE) { throw 'Extract' }
+          Push-Location $src
+          foreach ($item in $job.patch.files.PSObject.Properties) {
+            if ((Get-FileHash -LiteralPath $item.Name).Hash -ne $item.Value.before) { throw 'Original source hash' }
+          }
+          git.exe -c core.autocrlf=false apply --check $patch
+          if ($LASTEXITCODE) { throw 'Patch check' }
+          git.exe -c core.autocrlf=false apply $patch
+          if ($LASTEXITCODE) { throw 'Patch' }
+          foreach ($item in $job.patch.files.PSObject.Properties) {
+            if ((Get-FileHash -LiteralPath $item.Name).Hash -ne $item.Value.after) { throw 'Modified source hash' }
+          }
+          Pop-Location
+      - name: Fetch and verify four component fixtures without extracting or executing them
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $items = Get-Content tls/fixtures.json -Raw | ConvertFrom-Json
+          if ($items.Count -ne 4) { throw 'Invalid list' }
+          $dir = New-Item -Type Directory "$env:RUNNER_TEMP/fixtures"
+          $lines = @()
+          foreach ($item in $items) {
+            $tag = $item.tag
+            $file = $item.name
+            if ($tag -notmatch '^(Prerelease-Alpha|v[0-9]+\.[0-9]+\.[0-9]+)$' -or $file -notmatch '^mihomo-windows-(arm64|amd64-v2)-[a-z0-9.-]+\.zip$') { throw 'Invalid fixture' }
+            $json = "$dir/$tag.json"
+            if (!(Test-Path $json)) {
+              Invoke-WebRequest "https://api.github.com/repos/MetaCubeX/mihomo/releases/tags/$tag" -OutFile $json -MaximumRedirection 0
+            }
+            $url = "https://github.com/MetaCubeX/mihomo/releases/download/$tag/$file"
+            Invoke-WebRequest $url -OutFile "$dir/$file" -MaximumRedirection 5
+            if ((Get-FileHash "$dir/$file").Hash -ne $item.sha256) { throw 'Fixture drift' }
+            $lines += "$tag $url $file"
+          }
+          $lines | Set-Content -Encoding ascii "$dir/fixtures.txt"
+      - name: Run the isolated Rust validator on Windows x64
+        working-directory: tls
+        run: |
+          $ErrorActionPreference = 'Stop'
+          rustup toolchain install 1.100.1 --profile minimal
+          if ($LASTEXITCODE) { throw 'Rust installation' }
+          cargo +1.100.1 fetch --locked --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE) { throw 'Dependency fetch' }
+          cargo +1.100.1 build --frozen -j 2
+          if ($LASTEXITCODE) { throw 'Validator build' }
+          & .\target\debug\webdav-tls-check.exe "$env:RUNNER_TEMP/fixtures"
+          if ($LASTEXITCODE) { throw 'Integrity test' }

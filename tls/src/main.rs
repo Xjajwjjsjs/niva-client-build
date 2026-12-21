@@ -56,22 +56,151 @@ fn allow_app_command(command: &str, view: &str, window: &str, no_grant: bool) ->
 }
 // END commands
 
+// BEGIN verified-core
+fn verify_mihomo_archive(
+    metadata: &[u8], tag: &str, alpha: bool, url: &str, archive: &[u8],
+) -> anyhow::Result<()> {
+    use anyhow::ensure;
+    use sha2::{Digest as _, Sha256};
+    let release: serde_json::Value = serde_json::from_slice(metadata)?;
+    ensure!(release["tag_name"].as_str() == Some(tag)
+        && release["draft"].as_bool() == Some(false)
+        && release["prerelease"].as_bool() == Some(alpha)
+        && (tag == "Prerelease-Alpha") == alpha, "Unexpected Mihomo release");
+    let prefix = format!("https://github.com/MetaCubeX/mihomo/releases/download/{tag}/");
+    let name = url.strip_prefix(&prefix)
+        .filter(|s| !s.is_empty() && !s.contains(['/', '?', '#']))
+        .ok_or_else(|| anyhow::anyhow!("Unexpected Mihomo URL"))?;
+    let assets = release["assets"].as_array().ok_or_else(|| anyhow::anyhow!("No assets"))?;
+    let mut matches = assets.iter().filter(|a| a["name"].as_str() == Some(name));
+    let asset = matches.next().ok_or_else(|| anyhow::anyhow!("Mihomo asset not found"))?;
+    ensure!(matches.next().is_none() && asset["state"].as_str() == Some("uploaded")
+        && asset["browser_download_url"].as_str() == Some(url)
+        && !archive.is_empty() && asset["size"].as_u64() == Some(archive.len() as u64),
+        "Unexpected Mihomo asset or size");
+    use std::fmt::Write as _;
+    let mut actual = std::string::String::from("sha256:");
+    for byte in Sha256::digest(archive).iter() {
+        write!(&mut actual, "{byte:02x}")?;
+    }
+    ensure!(asset["digest"].as_str() == Some(actual.as_str()), "Mihomo SHA-256 missing or mismatched");
+    Ok(())
+}
+// END verified-core
+
+fn exercise_core_checks() {
+    const TAG: &str = "v1.0.0";
+    const URL: &str = "https://github.com/MetaCubeX/mihomo/releases/download/v1.0.0/fixture.zip";
+    let good = serde_json::json!({"tag_name":TAG,"draft":false,"prerelease":false,
+        "assets":[{"name":"fixture.zip","state":"uploaded","size":3,"browser_download_url":URL,
+            "digest":"sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"}]});
+    let check = |r:&serde_json::Value,b:&[u8]| verify_mihomo_archive(&serde_json::to_vec(r).unwrap(), TAG, false, URL, b);
+    check(&good, b"abc").unwrap();
+    assert!(check(&good, b"abd").is_err());
+    assert!(check(&good, b"ab").is_err());
+    assert!(verify_mihomo_archive(b"{",TAG,false,URL,b"abc").is_err());
+    assert!(verify_mihomo_archive(b"{}",TAG,false,URL,b"abc").is_err());
+    for (k,v) in [("state",serde_json::json!("new")), ("size",serde_json::json!(4)),
+                  ("name",serde_json::json!("other.zip")),("browser_download_url",serde_json::json!("https://other.invalid/file")),
+                  ("digest",serde_json::json!("sha256:00")),("digest",serde_json::Value::Null)] {
+        let mut bad = good.clone();
+        bad["assets"][0][k] = v;
+        assert!(check(&bad,b"abc").is_err());
+    }
+    for (k,v) in [("tag_name",serde_json::json!("v1.0.1")),("draft",serde_json::json!(true)),
+                  ("prerelease",serde_json::json!(true))] {
+        let mut bad = good.clone();
+        bad[k] = v;
+        assert!(check(&bad,b"abc").is_err());
+    }
+    let mut duplicate = good.clone();
+    duplicate["assets"].as_array_mut().unwrap().push(good["assets"][0].clone());
+    assert!(check(&duplicate,b"abc").is_err());
+    let mut missing = good.clone();
+    missing["assets"][0].as_object_mut().unwrap().remove("digest");
+    assert!(check(&missing,b"abc").is_err());
+    println!("PASS Mihomo archive digest, missing hashes, corruption, release and asset identity");
+}
+
+fn verify_fixture(dir: &str) {
+    let list = fs::read_to_string(format!("{dir}/fixtures.txt")).unwrap();
+    let mut n = 0;
+    for line in list.lines() {
+        let parts: Vec<_> = line.split(' ').collect();
+        let (tag,url,name)=(parts[0],parts[1],parts[2]);
+        let data = fs::read(format!("{dir}/{tag}.json")).unwrap();
+        let mut archive = fs::read(format!("{dir}/{name}")).unwrap();
+        verify_mihomo_archive(&data,tag,tag=="Prerelease-Alpha",url,&archive).unwrap();
+        archive[0] ^= 1;
+        assert!(verify_mihomo_archive(&data,tag,tag=="Prerelease-Alpha",url,&archive).is_err());
+        n+=1;
+    }
+    assert_eq!(n,4);
+    println!("PASS four genuine Windows archives and four corrupted copies");
+}
+
 #[tokio::main]
 async fn main() {
+    if let Some(dir) = std::env::args().nth(1) {
+        verify_fixture(&dir);
+        return;
+    }
+    exercise_core_checks();
     for value in ["", "http://localhost", "https://user:pw@localhost", "https://localhost/#fragment", "/backup"] {
         assert!(!validate_webdav_url(value));
     }
     assert!(validate_webdav_url("https://localhost:19443/files"));
     println!("PASS URL input checks");
-    for name in ["save_webdav_config", "create_webdav_backup", "get_verge_config", "get_runtime_yaml",
-                 "restore_local_backup", "read_profile_file", "import_profile", "patch_clash_config"] {
-        assert!(allow_app_command(name,"main","main",true));
-        assert!(!allow_app_command(name,"main","child",true));
-        assert!(!allow_app_command(name,"child","main",true));
-        assert!(!allow_app_command(name,"main","main",false));
+    // BEGIN command-list
+    for name in [
+        "patch_clash_config",
+        "get_runtime_config",
+        "get_runtime_proxy_chain_config",
+        "update_proxy_chain_config_in_runtime",
+        "save_dns_config",
+        "apply_dns_config",
+        "get_dns_config_content",
+        "validate_dns_config",
+        "get_verge_config",
+        "patch_verge_config",
+        "get_profiles",
+        "enhance_profiles",
+        "patch_profiles_config",
+        "view_profile",
+        "patch_profile",
+        "create_profile",
+        "import_profile",
+        "reorder_profile",
+        "update_profile",
+        "delete_profile",
+        "read_profile_file",
+        "save_profile_file",
+        "create_local_backup",
+        "list_local_backup",
+        "delete_local_backup",
+        "restore_local_backup",
+        "import_local_backup",
+        "export_local_backup",
+        "create_webdav_backup",
+        "save_webdav_config",
+        "list_webdav_backup",
+        "delete_webdav_backup",
+        "restore_webdav_backup",
+        "get_runtime_yaml",
+        "get_clash_info",
+    ] {
+        for view in ["main","other"] {
+            for window in ["main","other"] {
+                for no_grant in [true,false] {
+                    let expected = view == "main" && window == "main" && no_grant;
+                    assert_eq!(allow_app_command(name,view,window,no_grant),expected, "{name}");
+                }
+            }
+        }
     }
+    // END command-list
     assert!(allow_app_command("get_app_uptime","other","other",true));
-    println!("PASS command guard truth table");
+    println!("PASS 35 sensitive commands across 280 window and grant combinations");
     let dest = "https://example.invalid:8443/private?hidden=value";
     assert!(confirm_upload(dest, |origin, tx| {
         assert_eq!(origin, "https://example.invalid:8443");

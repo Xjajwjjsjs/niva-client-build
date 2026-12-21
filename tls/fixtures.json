@@ -1,0 +1,22 @@
+[
+  {
+    "tag": "v1.19.35",
+    "name": "mihomo-windows-amd64-v2-v1.19.35.zip",
+    "sha256": "51fbb44fc87c9a2f0f39b2734525114599120e9b2a0c604b921dc26a1c041186"
+  },
+  {
+    "tag": "v1.19.35",
+    "name": "mihomo-windows-arm64-v1.19.35.zip",
+    "sha256": "1c97ca17a867bad9a5052cb3a3e2773c7ae6da814acb662c6047549ed7c243d2"
+  },
+  {
+    "tag": "Prerelease-Alpha",
+    "name": "mihomo-windows-amd64-v2-alpha-9417623.zip",
+    "sha256": "e5fed3c97023df26ce65596d71d3abcd4e32dac0e259985e02595c8edc3c86b1"
+  },
+  {
+    "tag": "Prerelease-Alpha",
+    "name": "mihomo-windows-arm64-alpha-9417623.zip",
+    "sha256": "08115e2959104f67dd3019713625b7473143b6e56e5f9c5173cb4772e434be17"
+  }
+]

@@ -436,3 +436,115 @@
 -  localStorage.setItem(WEBDAV_STATUS_KEY, JSON.stringify(payload))
 +  cached = signature ? { signature, status } : undefined
  }
+--- a/src-tauri/src/feat/core_upgrade.rs
++++ b/src-tauri/src/feat/core_upgrade.rs
+@@ -282,10 +282,18 @@
+     let url = package_url(alpha, version)?;
+     logging!(info, Type::Core, "core upgrade: downloading {url}");
+ 
+-    NetworkManager::new()
++    let tag = if alpha { "Prerelease-Alpha" } else { version };
++    let api = format!("https://api.github.com/repos/MetaCubeX/mihomo/releases/tags/{tag}");
++    let metadata = NetworkManager::new()
++        .get_bytes(&api, proxy, Some(VERSION_TIMEOUT_SECS), 2 * 1024 * 1024)
++        .await
++        .context("Could not verify Mihomo release metadata")?;
++    let archive = NetworkManager::new()
+         .get_bytes(&url, proxy, Some(PACKAGE_TIMEOUT_SECS), MAX_PACKAGE_BYTES)
+         .await
+-        .with_context(|| format!("failed to download {url}"))
++        .with_context(|| format!("failed to download {url}"))?;
++    verify_mihomo_archive(&metadata, tag, alpha, &url, &archive)?;
++    Ok(archive)
+ }
+ 
+ /// A staged core that is removed unless publishing renamed it away.
+@@ -497,3 +505,33 @@
+         assert!(alpha.contains("/Prerelease-Alpha/"), "{alpha}");
+     }
+ }
++
++fn verify_mihomo_archive(
++    metadata: &[u8], tag: &str, alpha: bool, url: &str, archive: &[u8],
++) -> anyhow::Result<()> {
++    use anyhow::ensure;
++    use sha2::{Digest as _, Sha256};
++    let release: serde_json::Value = serde_json::from_slice(metadata)?;
++    ensure!(release["tag_name"].as_str() == Some(tag)
++        && release["draft"].as_bool() == Some(false)
++        && release["prerelease"].as_bool() == Some(alpha)
++        && (tag == "Prerelease-Alpha") == alpha, "Unexpected Mihomo release");
++    let prefix = format!("https://github.com/MetaCubeX/mihomo/releases/download/{tag}/");
++    let name = url.strip_prefix(&prefix)
++        .filter(|s| !s.is_empty() && !s.contains(['/', '?', '#']))
++        .ok_or_else(|| anyhow::anyhow!("Unexpected Mihomo URL"))?;
++    let assets = release["assets"].as_array().ok_or_else(|| anyhow::anyhow!("No assets"))?;
++    let mut matches = assets.iter().filter(|a| a["name"].as_str() == Some(name));
++    let asset = matches.next().ok_or_else(|| anyhow::anyhow!("Mihomo asset not found"))?;
++    ensure!(matches.next().is_none() && asset["state"].as_str() == Some("uploaded")
++        && asset["browser_download_url"].as_str() == Some(url)
++        && !archive.is_empty() && asset["size"].as_u64() == Some(archive.len() as u64),
++        "Unexpected Mihomo asset or size");
++    use std::fmt::Write as _;
++    let mut actual = std::string::String::from("sha256:");
++    for byte in Sha256::digest(archive).iter() {
++        write!(&mut actual, "{byte:02x}")?;
++    }
++    ensure!(asset["digest"].as_str() == Some(actual.as_str()), "Mihomo SHA-256 missing or mismatched");
++    Ok(())
++}
+--- a/src-tauri/src/utils/network.rs
++++ b/src-tauri/src/utils/network.rs
+@@ -74,10 +74,11 @@
+         accept_invalid_certs: bool,
+         timeout_secs: Option<u64>,
+         tls_root_mode: TlsRootMode,
++        redirect: reqwest::redirect::Policy,
+     ) -> Result<Client> {
+         let mut builder = Client::builder()
+             .tls_backend_rustls()
+-            .redirect(reqwest::redirect::Policy::limited(10))
++            .redirect(redirect)
+             .tcp_keepalive(Duration::from_secs(60))
+             .pool_max_idle_per_host(0)
+             .pool_idle_timeout(None);
+@@ -213,6 +214,7 @@
+                 user_agent,
+                 accept_invalid_certs,
+                 tls_root_mode,
++                reqwest::redirect::Policy::limited(10),
+             )
+             .await?;
+ 
+@@ -253,6 +255,7 @@
+         user_agent: Option<String>,
+         accept_invalid_certs: bool,
+         tls_root_mode: TlsRootMode,
++        redirect: reqwest::redirect::Policy,
+     ) -> Result<Client> {
+         let proxy_url: Option<std::string::String> = match proxy_type {
+             ProxyType::None => None,
+@@ -281,7 +284,7 @@
+             );
+         }
+ 
+-        self.build_client(proxy_url, headers, accept_invalid_certs, timeout_secs, tls_root_mode)
++        self.build_client(proxy_url, headers, accept_invalid_certs, timeout_secs, tls_root_mode, redirect)
+     }
+ 
+     pub async fn get(
+@@ -317,8 +320,13 @@
+         max_bytes: usize,
+         tls_root_mode: TlsRootMode,
+     ) -> Result<Vec<u8>> {
++        let redirect = if url.starts_with("https://api.github.com/repos/MetaCubeX/mihomo/releases/tags/") {
++            reqwest::redirect::Policy::none()
++        } else {
++            reqwest::redirect::Policy::limited(10)
++        };
+         let client = self
+-            .create_request_with_tls_mode(proxy_type, timeout_secs, None, false, tls_root_mode)
++            .create_request_with_tls_mode(proxy_type, timeout_secs, None, false, tls_root_mode, redirect)
+             .await?;
+ 
+         let mut response = client

@@ -42,9 +42,17 @@
         "after": "31e89b9c1fb11c50f2f3a7b0e7f82aee26add08c82ddbc7091adc1b4f8cf93ae",
         "before": "d0fa7a84ecafc052a0654be97478f286ac5d1fc27710f6284f779bb237e59aca"
       },
+      "src-tauri/src/feat/core_upgrade.rs": {
+        "after": "b323e3d5ffbe111e94e11911043b88a062f6655a36aed371e6dd59bc7547fe60",
+        "before": "59ed935f4ec00ec82e65923e94817d5d8b878218cab50b976f8aa7c98b90933a"
+      },
       "src-tauri/src/lib.rs": {
         "after": "1792c81d536023f69b4bedcf3dea0c1d7f97b120423a6eb7f8ee78b29eecf718",
         "before": "1dfd4fe5aea2f9110e480be3835e07398b97c85830f124c7a31d1d28e09ada28"
+      },
+      "src-tauri/src/utils/network.rs": {
+        "after": "3667ab247ddd285a84cd230dbf7a9ee773c3f250de2d17d30f2eb26269d9827b",
+        "before": "0cc78cd9ed933c68f586da3ad1c8285896958d17597bfcf6c171df829b052afb"
       },
       "src/components/setting/mods/backup-config-viewer.tsx": {
         "after": "e896be0b088c34a1c5080172b567c2f25836cab545c7aae0bdc30e0bfd2f5b9c",
@@ -64,7 +72,7 @@
       }
     },
     "path": "src-tauri/src/core/backup.rs",
-    "sha256": "439f4bdec1f7e425611ed00a38cdad164ad4c4ff96b4ce141fcc3dda0cb863a3"
+    "sha256": "58bf1da51f7ccaae182de59264ff59488ae4a515a13026d8bb8844cc6fa44dff"
   },
   "plugin": "1620cdf739f459d1d83411f93648f29dcf947a910cc761e85ac79a69639d127d",
   "previous": null,
