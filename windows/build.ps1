@@ -5,6 +5,7 @@ Set-Location C:\ncb
 $env:CI='true'
 $env:NODE_OPTIONS='--max_old_space_size=4096'
 function MustRun([string]$Exe,[string[]]$Parameters) {
+    Write-Host ("Tool line " + $MyInvocation.ScriptLineNumber + " " + $Exe)
     & $Exe @Parameters >> C:\ncb\runner.log 2>&1
     if ($LASTEXITCODE -ne 0) {
         # Return only public compiler diagnostics. Never print the environment, a URL or a log file.
@@ -15,6 +16,9 @@ function MustRun([string]$Exe,[string[]]$Parameters) {
         foreach ($entry in $codes) {
             $safe = ($entry -replace '[^a-zA-Z0-9_., :+()\[\]<>/\\-]','?') -replace '::',':'
             Write-Host ('Diagnostic ' + $safe.Substring(0,[Math]::Min(190,$safe.Length)))
+        }
+        foreach ($code in @('ERR_MODULE_NOT_FOUND','ERR_DLOPEN_FAILED','tsrs','Unsupported architecture','ETIMEDOUT','ENOTFOUND','ECONNRESET','MODULE_NOT_FOUND','ERR_PNPM','ELIFECYCLE','failed to bundle','LNK[0-9]+','failed to download','disk space','out of memory','file not found','cannot find module','CMake Error','beforeBuildCommand')) {
+            if (Select-String -Path C:\ncb\runner.log -Pattern $code -Quiet) { Write-Host ('Diagnostic ' + $code) }
         }
         throw "Tool failed $Exe"
     }
@@ -35,7 +39,7 @@ try {
         MustRun 'git.exe' @('-c','core.autocrlf=false','apply','C:\ncb\webdav-tls.patch')
         foreach ($item in $job.patch.files.PSObject.Properties) { AssertHash $item.Name $item.Value.after }
     }
-    $triple='x86_64-pc-windows-msvc'
+    $triple='aarch64-pc-windows-msvc'
     if ((node.exe --version) -ne 'v26.15.0' -or (pnpm.cmd --version) -ne '12.29.0') {throw 'Unsupported tooling'}
     if ((Get-Content package.json -Raw | ConvertFrom-Json).version -ne $job.version) {throw 'Invalid version'}
     MustRun 'pnpm.cmd' @('install','--frozen-lockfile')

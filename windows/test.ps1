@@ -15,7 +15,7 @@ function InstallClient([string]$File,[string]$Hash) {
     $exe = Get-Item C:\NivaClient\clash-verge.exe
     $bytes=[IO.File]::ReadAllBytes($exe.FullName)
     $header=[BitConverter]::ToUInt32($bytes,60)
-    if ([BitConverter]::ToUInt16($bytes,$header+4) -ne 0x8664) {throw 'Not x64'}
+    if ([BitConverter]::ToUInt16($bytes,$header+4) -ne 0xaa64) {throw 'Not ARM64'}
     return $exe
 }
 function RunProof($Exe,[bool]$Import) {
@@ -66,7 +66,7 @@ try {
     if (!(Select-String -Path .\fixture.log -Pattern 'SUBSCRIPTION OK' -Quiet)) {throw 'Import not observed'}
     $proofs=@(Select-String -Path .\fixture.log -Pattern 'PROXY GET /proof OK')
     if ($proofs.Count -lt (1+[int][bool]$job.previous)) {throw 'Missing proxy receipt'}
-    @{ok=$true;version=$job.version;sha256=$job.input;arch='x64';signature=$sign;service=$true;core=$true;imported=$true;proxy=$true;upgrade=[bool]$job.previous} | ConvertTo-Json -Compress | Set-Content -Encoding ascii C:\ncb\done.tmp
+    @{ok=$true;version=$job.version;sha256=$job.input;arch='arm64';signature=$sign;service=$true;core=$true;imported=$true;proxy=$true;upgrade=[bool]$job.previous} | ConvertTo-Json -Compress | Set-Content -Encoding ascii C:\ncb\done.tmp
 } catch {
     Write-Warning ('Stopped at line ' + $_.InvocationInfo.ScriptLineNumber)
     $_ | Out-File C:\ncb\runner.log -Append
