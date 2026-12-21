@@ -3,11 +3,13 @@ if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hoste
 $PSNativeCommandUseErrorActionPreference = $false
 Set-Location C:\ncb
 function WaitUntil([scriptblock]$Check) {
+    Write-Host ("Checking test step at line " + $MyInvocation.ScriptLineNumber)
     foreach ($n in 1..60) { if (& $Check) {return}; Start-Sleep 2 }
     throw 'Test timed out'
 }
 function InstallClient([string]$File,[string]$Hash) {
     if ((Get-FileHash -Algorithm SHA256 $File).Hash -ne $Hash) {throw 'Digest mismatch'}
+    Write-Host "Installing verified local installer"
     $p=Start-Process -FilePath $File -ArgumentList '/S','/D=C:\NivaClient' -Wait -PassThru
     if ($p.ExitCode -ne 0) {throw 'NSIS installation failed'}
     $exe = Get-Item C:\NivaClient\clash-verge.exe

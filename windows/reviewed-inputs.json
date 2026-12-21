@@ -34,6 +34,14 @@
         "after": "b40c1b3d5a184ce2cf03b62057861c10e4efe00901c7979c246971400823a8a7",
         "before": "e7106a367236b3cd16fd5c1c2cde0f29579cea09f633d2376bdea24b5dc66ac5"
       },
+      "src-tauri/src/config/encrypt.rs": {
+        "after": "a9c05f03bfeb96eb05e5e1bd8f7a6d5be1651f67504984527df1bdfadfcc7069",
+        "before": "dcd22fdfda16ed1beb641495037bcc1a4363487094cdba2674c3766d5c76967a"
+      },
+      "src-tauri/src/config/verge.rs": {
+        "after": "35cc4dfe9260a0cb2a7a5ac70080bf47837149fd6db63e0bb4ef5f8fb79c8b11",
+        "before": "3dedfe418333d7902a26b1b585e455f26447b7572cda8065bc714164f2363946"
+      },
       "src-tauri/src/core/backup.rs": {
         "after": "3d02b427ac7410b0de3f8e29e56e494d2c0886adb9f3bd4d06a2fe614f03ce9d",
         "before": "39fbd3d05b171a9d18b28efd0b9d0e6956736892bc672747e35acd623d0d8ec3"
@@ -59,7 +67,7 @@
         "before": "8865bb3d938cd476ab1af70f1df586d75ae1d66796c6314c41dcb1a3b751f752"
       },
       "src/components/setting/mods/backup-config-viewer.tsx": {
-        "after": "e896be0b088c34a1c5080172b567c2f25836cab545c7aae0bdc30e0bfd2f5b9c",
+        "after": "4ce05ac6150c5f26e4be34b185f48ce83f617398ffa38f05c5fe8efa8c786024",
         "before": "520fea534b821812a23b24579a09ef695f48121e95fd9bf6cd9e3f9b84486eca"
       },
       "src/components/setting/mods/backup-webdav-dialog.tsx": {
@@ -76,7 +84,7 @@
       }
     },
     "path": "src-tauri/src/core/backup.rs",
-    "sha256": "db00687f794e7de86f7b779176d4c90d3090ce396986fa7ef87576acb8d0af20"
+    "sha256": "9a3b08b4dc55a68d1989c0e96cf334bb77f029e7f03fb5fe12eb3fc6fba9a8ca"
   },
   "plugin": "1620cdf739f459d1d83411f93648f29dcf947a910cc761e85ac79a69639d127d",
   "previous": null,

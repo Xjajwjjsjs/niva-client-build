@@ -147,6 +147,7 @@ async fn main() {
         return;
     }
     exercise_core_checks();
+    session_checks().await;
     for value in ["", "http://localhost", "https://user:pw@localhost", "https://localhost/#fragment", "/backup"] {
         assert!(!validate_webdav_url(value));
     }
@@ -245,4 +246,72 @@ async fn main() {
         assert!(err.is_redirect() && format!("{err:?}").contains("WebDAV redirect refused"), "{err:?}");
         println!("PASS rejected redirect {name}");
     }
+}
+
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use std::cell::Cell;
+use std::future::Future;
+tokio::task_local! {
+    static ENCRYPTION_ACTIVE: Cell<bool>;
+}
+
+pub async fn with_encryption<F, Fut, R>(f: F) -> R
+where
+    F: FnOnce() -> Fut,
+    Fut: Future<Output = R>,
+{
+    ENCRYPTION_ACTIVE.scope(Cell::new(true), f()).await
+}
+
+fn is_encryption_active() -> bool {
+    ENCRYPTION_ACTIVE.try_with(|c| c.get()).unwrap_or(false)
+}
+
+// BEGIN session
+pub fn serialize_session<T: Serialize, S: Serializer>(value: &T, serializer: S) -> Result<S::Ok, S::Error> {
+    if is_encryption_active() {
+        return serializer.serialize_none();
+    }
+    value.serialize(serializer)
+}
+
+pub fn deserialize_session<'de, T: Deserialize<'de> + Default, D: Deserializer<'de>>(d: D) -> Result<T, D::Error> {
+    if is_encryption_active() {
+        let _ = serde::de::IgnoredAny::deserialize(d)?;
+        return Ok(T::default());
+    }
+    T::deserialize(d)
+}
+// END session
+
+#[derive(Serialize, Deserialize, Debug, Default, PartialEq)]
+#[serde(default)]
+struct Fixture {
+    theme: String,
+    #[serde(serialize_with="serialize_session", deserialize_with="deserialize_session",skip_serializing_if="Option::is_none",default)]
+    webdav_url: Option<String>,
+    #[serde(serialize_with="serialize_session", deserialize_with="deserialize_session",skip_serializing_if="Option::is_none",default)]
+    webdav_username: Option<String>,
+    #[serde(serialize_with="serialize_session", deserialize_with="deserialize_session",skip_serializing_if="Option::is_none",default)]
+    webdav_password: Option<String>,
+}
+async fn session_checks() {
+    let cfg = Fixture {
+        theme:"dark".into(),
+        webdav_url:Some("https://test.invalid/fixture".into()),
+        webdav_username:Some("sample-user".into()),
+        webdav_password:Some("sample-password".into()),
+    };
+    let roundtrip = |s:&str| serde_json::from_str::<Fixture>(s).unwrap();
+    let ipc = serde_json::to_string(&cfg).unwrap();
+    assert_eq!(roundtrip(&ipc),cfg);
+    let expected = Fixture {theme:"dark".into(), ..Default::default()};
+    let disk = with_encryption(||async{ serde_json::to_string(&cfg).unwrap() }).await;
+    assert!(!disk.contains("sample-") && !disk.contains("test.invalid"));
+    assert_eq!(roundtrip(&disk), expected);
+    assert_eq!(with_encryption(||async{roundtrip(&ipc)}).await, expected);
+    assert_eq!(with_encryption(||async{roundtrip(&disk)}).await, expected);
+    assert_eq!(roundtrip(&ipc), cfg);
+    assert_eq!(with_encryption(||async{serde_json::to_string(&Fixture::default()).unwrap()}).await, r#"{"theme":""}"#);
+    println!("PASS session-only WebDAV, discard legacy values, keep unrelated settings and IPC");
 }
