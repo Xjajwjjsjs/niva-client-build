@@ -141,8 +141,9 @@ fn verify_fixture(dir: &str) {
 
 #[tokio::main]
 async fn main() {
-    if let Some(dir) = std::env::args().nth(1) {
-        verify_fixture(&dir);
+    let arg = std::env::args().nth(1);
+    if let Some(dir) = arg.as_ref().filter(|s| s.as_str() != "--access") {
+        verify_fixture(dir);
         return;
     }
     exercise_core_checks();
@@ -212,6 +213,7 @@ async fn main() {
         assert!(!confirm_upload(bad, |_, _| panic!("invalid URL reached prompt")).await);
     }
     println!("PASS per-upload consent, cancellation, missing response and origin privacy");
+    if arg.is_some() { return; }
     let builder = reqwest::Client::builder()
         .use_rustls_tls()
         .https_only(true)

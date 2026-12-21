@@ -77,3 +77,14 @@ jobs:
           if ($LASTEXITCODE) { throw 'Validator build' }
           & .\target\debug\webdav-tls-check.exe "$env:RUNNER_TEMP/fixtures"
           if ($LASTEXITCODE) { throw 'Integrity test' }
+      - name: Test command access and upload consent with synthetic events on Windows x64
+        working-directory: tls
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $out = & .\target\debug\webdav-tls-check.exe --access
+          if ($LASTEXITCODE) { throw 'Access checks failed' }
+          $out
+          if ($out -notcontains 'PASS 35 sensitive commands across 280 window and grant combinations' -or
+              $out -notcontains 'PASS per-upload consent, cancellation, missing response and origin privacy') {
+            throw 'Missing access or consent check'
+          }
