@@ -46,9 +46,19 @@ try {
     AssertHash "$env:APPDATA\Local\NSIS\SimpleSC.dll" $job.plugin
     # The upstream updater signing key is not available to independent builders.
     # Limit Tauri to the normal NSIS installer without generating the separate updater artifact.
-    '{"bundle":{"createUpdaterArtifacts":false}}' | Set-Content -Encoding ascii C:\ncb\bundle.json
+    $original='src-tauri/packages/windows/installer.nsi'
+    $packed='src-tauri/packages/windows/installer-lzma128.nsi'
+    AssertHash $original 'd6796e85dad64ac3b498ecc5aded24c4c5a49e644a4fc7a5291bca703f854032'
+    if (Test-Path $packed) {throw 'Unexpected template exists'}
+    $line='  SetCompressor /SOLID "{{compression}}"'
+    $config=[IO.File]::ReadAllText((Resolve-Path $original).Path).Replace($line, $line + "`n  SetCompressorDictSize 128")
+    [IO.File]::WriteAllText((Join-Path $PWD.Path $packed),$config,[Text.UTF8Encoding]::new($false))
+    AssertHash $packed 'e7332156ab77b6a47aac9bbf3810b34a86a446bde19786eefcd29911c21296fb'
+    '{"bundle":{"createUpdaterArtifacts":false,"windows":{"nsis":{"template":"./packages/windows/installer-lzma128.nsi"}}}}' | Set-Content -Encoding ascii C:\ncb\bundle.json
     MustRun 'pnpm.cmd' @('tauri','build','--target',$triple,'--bundles','nsis','--config','C:\ncb\bundle.json','--','--locked')
     if ($job.patch) {foreach ($item in $job.patch.files.PSObject.Properties) { AssertHash $item.Name $item.Value.after }}
+    AssertHash $packed 'e7332156ab77b6a47aac9bbf3810b34a86a446bde19786eefcd29911c21296fb'
+    AssertHash $original 'd6796e85dad64ac3b498ecc5aded24c4c5a49e644a4fc7a5291bca703f854032'
     $result=@(Get-ChildItem "target\$triple\release\bundle\nsis\*-setup.exe")
     if ($result.Count -ne 1) {throw 'Missing or ambiguous installer'}
     Copy-Item $result[0].FullName C:\ncb\candidate.exe
