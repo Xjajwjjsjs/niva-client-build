@@ -1,0 +1,93 @@
+{
+  "approved": true,
+  "commit": "a5f58a7f5a95eb59cba5e6b7bbe3bb858185c8fd",
+  "expected": {
+    "src-tauri/resources/ASN.mmdb": "f539e23a2dfedeecfafe85b188fe22e647352dd3760f469d709f3ce2e7f2ea8e",
+    "src-tauri/resources/Country.mmdb": "5f1f154a7e42033876932006ecec6439569d021de000c7e00a6d32a7b7514cd9",
+    "src-tauri/resources/clash-verge-service-install.exe": "913f889640a12fc4c2e7649c8861a394ba7148bca73fde8cf51262b10cc2f62b",
+    "src-tauri/resources/clash-verge-service-uninstall.exe": "c131c8a4b35a2ff3f7483e5e7bb4b606a686a1da6de0c243c50dfa9922d11daf",
+    "src-tauri/resources/clash-verge-service.exe": "25790f77727c800a5b1311ca9fcbe45bf1bb06157d6108a8f7ffaab0416f5f6e",
+    "src-tauri/resources/enableLoopback.exe": "f0c328376bd5ae0ef3b0eb19ac1f343c24a9abfe7bc1008d3b2f6ef3573d04d1",
+    "src-tauri/resources/geoip.dat": "ccffaf79d3d76e0474ebdf5c9abc33cd6912f68a22898abddf32c8c063f0eeef",
+    "src-tauri/resources/geosite.dat": "2b349a80639f4bff8c31b8fe485d8149343c169028beaeded16599f2585fbce4",
+    "src-tauri/sidecar/verge-mihomo-alpha-x86_64-pc-windows-msvc.exe": "a80daa774fe91ef76f4cdb2041dde5daf140cb9840b71cff4b802d5e5979e788",
+    "src-tauri/sidecar/verge-mihomo-x86_64-pc-windows-msvc.exe": "ab30f18dbe4daa7923ce119287e6493c190a63eb18ca12ecbc00ab2549ae7a89"
+  },
+  "input": "cc6101a7faa7e05b830c4343d550f6579a4ac2a72592014fac1d47623321db2b",
+  "installed": {
+    "resources/ASN.mmdb": "f539e23a2dfedeecfafe85b188fe22e647352dd3760f469d709f3ce2e7f2ea8e",
+    "resources/Country.mmdb": "5f1f154a7e42033876932006ecec6439569d021de000c7e00a6d32a7b7514cd9",
+    "resources/clash-verge-service-install.exe": "913f889640a12fc4c2e7649c8861a394ba7148bca73fde8cf51262b10cc2f62b",
+    "resources/clash-verge-service-uninstall.exe": "c131c8a4b35a2ff3f7483e5e7bb4b606a686a1da6de0c243c50dfa9922d11daf",
+    "resources/clash-verge-service.exe": "25790f77727c800a5b1311ca9fcbe45bf1bb06157d6108a8f7ffaab0416f5f6e",
+    "resources/enableLoopback.exe": "f0c328376bd5ae0ef3b0eb19ac1f343c24a9abfe7bc1008d3b2f6ef3573d04d1",
+    "resources/geoip.dat": "ccffaf79d3d76e0474ebdf5c9abc33cd6912f68a22898abddf32c8c063f0eeef",
+    "resources/geosite.dat": "2b349a80639f4bff8c31b8fe485d8149343c169028beaeded16599f2585fbce4",
+    "verge-mihomo-alpha.exe": "a80daa774fe91ef76f4cdb2041dde5daf140cb9840b71cff4b802d5e5979e788",
+    "verge-mihomo.exe": "ab30f18dbe4daa7923ce119287e6493c190a63eb18ca12ecbc00ab2549ae7a89"
+  },
+  "patch": {
+    "after": "3d02b427ac7410b0de3f8e29e56e494d2c0886adb9f3bd4d06a2fe614f03ce9d",
+    "before": "39fbd3d05b171a9d18b28efd0b9d0e6956736892bc672747e35acd623d0d8ec3",
+    "files": {
+      "src-tauri/src/cmd/webdav.rs": {
+        "after": "b40c1b3d5a184ce2cf03b62057861c10e4efe00901c7979c246971400823a8a7",
+        "before": "e7106a367236b3cd16fd5c1c2cde0f29579cea09f633d2376bdea24b5dc66ac5"
+      },
+      "src-tauri/src/config/encrypt.rs": {
+        "after": "a9c05f03bfeb96eb05e5e1bd8f7a6d5be1651f67504984527df1bdfadfcc7069",
+        "before": "dcd22fdfda16ed1beb641495037bcc1a4363487094cdba2674c3766d5c76967a"
+      },
+      "src-tauri/src/config/verge.rs": {
+        "after": "35cc4dfe9260a0cb2a7a5ac70080bf47837149fd6db63e0bb4ef5f8fb79c8b11",
+        "before": "3dedfe418333d7902a26b1b585e455f26447b7572cda8065bc714164f2363946"
+      },
+      "src-tauri/src/core/backup.rs": {
+        "after": "3d02b427ac7410b0de3f8e29e56e494d2c0886adb9f3bd4d06a2fe614f03ce9d",
+        "before": "39fbd3d05b171a9d18b28efd0b9d0e6956736892bc672747e35acd623d0d8ec3"
+      },
+      "src-tauri/src/feat/backup.rs": {
+        "after": "668ccf1d04d7bb53f83fad39668968663f098b3c6e7ca67cd20059775f603522",
+        "before": "d0fa7a84ecafc052a0654be97478f286ac5d1fc27710f6284f779bb237e59aca"
+      },
+      "src-tauri/src/feat/core_upgrade.rs": {
+        "after": "b323e3d5ffbe111e94e11911043b88a062f6655a36aed371e6dd59bc7547fe60",
+        "before": "59ed935f4ec00ec82e65923e94817d5d8b878218cab50b976f8aa7c98b90933a"
+      },
+      "src-tauri/src/lib.rs": {
+        "after": "1792c81d536023f69b4bedcf3dea0c1d7f97b120423a6eb7f8ee78b29eecf718",
+        "before": "1dfd4fe5aea2f9110e480be3835e07398b97c85830f124c7a31d1d28e09ada28"
+      },
+      "src-tauri/src/utils/network.rs": {
+        "after": "3667ab247ddd285a84cd230dbf7a9ee773c3f250de2d17d30f2eb26269d9827b",
+        "before": "0cc78cd9ed933c68f586da3ad1c8285896958d17597bfcf6c171df829b052afb"
+      },
+      "src/components/home/ip-info-card.tsx": {
+        "after": "9621db2394652c5998c68abb8371b0936666ab40f34e498b952fc248d6098bcd",
+        "before": "8865bb3d938cd476ab1af70f1df586d75ae1d66796c6314c41dcb1a3b751f752"
+      },
+      "src/components/setting/mods/backup-config-viewer.tsx": {
+        "after": "4ce05ac6150c5f26e4be34b185f48ce83f617398ffa38f05c5fe8efa8c786024",
+        "before": "520fea534b821812a23b24579a09ef695f48121e95fd9bf6cd9e3f9b84486eca"
+      },
+      "src/components/setting/mods/backup-webdav-dialog.tsx": {
+        "after": "98be2736988d933398510b1ee69bbeec8b24584ff97d810a1244ec9f513d099f",
+        "before": "5b733ebadb676f52d8e4fa7448d908acfaf6171937fdd715d31ea2a89c08a9e9"
+      },
+      "src/components/setting/mods/web-ui-viewer.tsx": {
+        "after": "86f5325d0826ac9e30f1e405478c00e44150a31935191fec3eb78153f13afd57",
+        "before": "123b3f2f2fa5a2ed122285be3912105891355de1220403a99e1121a150a39aa6"
+      },
+      "src/services/webdav-status.ts": {
+        "after": "9d97da86422749ca9a7a9e6883ca499132c626b2ebd3bdc4588bb244f91b2b25",
+        "before": "79ab479317533f739239420947a3e5f16821cada00f996c8e15df0a70b0caf31"
+      }
+    },
+    "path": "src-tauri/src/core/backup.rs",
+    "sha256": "9a3b08b4dc55a68d1989c0e96cf334bb77f029e7f03fb5fe12eb3fc6fba9a8ca"
+  },
+  "plugin": "1620cdf739f459d1d83411f93648f29dcf947a910cc761e85ac79a69639d127d",
+  "previous": null,
+  "previousRun": null,
+  "version": "2.6.0"
+}
