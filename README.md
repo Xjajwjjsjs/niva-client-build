@@ -51,3 +51,12 @@ sh check.sh target/debug/webdav-tls-check
 ui=source/src/components/setting/mods
 node tls/panel-check.mjs "$ui/web-ui-viewer.tsx" source/src/services/webdav-status.ts "$ui/backup-config-viewer.tsx" "$ui/backup-webdav-dialog.tsx" source/src/components/home/ip-info-card.tsx
 ```
+
+## Windows ARM64
+
+本分支在 Windows 11 ARM64 上编译与测试。锁文件中的 Windows tsrs 只有 x64 版，前端工具通过 x64 Node.js 运行。上述构建步骤的目标改用 aarch64-pc-windows-msvc。核心与服务均使用相应的 ARM64 输入，安装后验证主程序为 ARM64。
+
+
+## 安装验收中的网络控制
+
+临时虚拟机先用系统 curl 的独立副本确认外网可达，再用出站阻断规则限制该副本以及客户端、服务、内核和 WebView 等指定程序。检查规则已启用且副本无法再连接外网，同时该副本必须可以访问本机的测试订阅和代理。关闭预检用的模拟进程，使用独立日志重新启动同一服务，安装后只认真实运行客户端产生的回执。此规则限制指定程序，不能证明整个虚拟机断网。
