@@ -27,10 +27,24 @@
     "verge-mihomo.exe": "ab30f18dbe4daa7923ce119287e6493c190a63eb18ca12ecbc00ab2549ae7a89"
   },
   "patch": {
-    "after": "9ee2bc7d777fee27c67f9fafde460c47310166e50e3028d7b495db06bee6d858",
+    "after": "9682d9e59802d918cc30b6e17135b93cc7bf1a8c5d79dbc089d45b951a4cc825",
     "before": "39fbd3d05b171a9d18b28efd0b9d0e6956736892bc672747e35acd623d0d8ec3",
+    "files": {
+      "src-tauri/src/cmd/webdav.rs": {
+        "after": "b40c1b3d5a184ce2cf03b62057861c10e4efe00901c7979c246971400823a8a7",
+        "before": "e7106a367236b3cd16fd5c1c2cde0f29579cea09f633d2376bdea24b5dc66ac5"
+      },
+      "src-tauri/src/core/backup.rs": {
+        "after": "9682d9e59802d918cc30b6e17135b93cc7bf1a8c5d79dbc089d45b951a4cc825",
+        "before": "39fbd3d05b171a9d18b28efd0b9d0e6956736892bc672747e35acd623d0d8ec3"
+      },
+      "src-tauri/src/lib.rs": {
+        "after": "1792c81d536023f69b4bedcf3dea0c1d7f97b120423a6eb7f8ee78b29eecf718",
+        "before": "1dfd4fe5aea2f9110e480be3835e07398b97c85830f124c7a31d1d28e09ada28"
+      }
+    },
     "path": "src-tauri/src/core/backup.rs",
-    "sha256": "8a8ace59b3b8bfac3de48acaac40f04ad1735f8e3f257b8b974e598db0515bb7"
+    "sha256": "39e488ea3ada58fbf1e2f391c35d57c0547fa3d968555190c7e1bb1430565d8e"
   },
   "plugin": "1620cdf739f459d1d83411f93648f29dcf947a910cc761e85ac79a69639d127d",
   "previous": null,

@@ -18,11 +18,11 @@ try {
     MustRun 'tar.exe' @('-xzf','source.tgz','-C','repo','--strip-components=1')
     Set-Location repo
     if ($job.patch) {
-        AssertHash $job.patch.path $job.patch.before
+        foreach ($item in $job.patch.files.PSObject.Properties) { AssertHash $item.Name $item.Value.before }
         AssertHash 'C:\ncb\webdav-tls.patch' $job.patch.sha256
         MustRun 'git.exe' @('-c','core.autocrlf=false','apply','--check','C:\ncb\webdav-tls.patch')
         MustRun 'git.exe' @('-c','core.autocrlf=false','apply','C:\ncb\webdav-tls.patch')
-        AssertHash $job.patch.path $job.patch.after
+        foreach ($item in $job.patch.files.PSObject.Properties) { AssertHash $item.Name $item.Value.after }
     }
     $triple='x86_64-pc-windows-msvc'
     if ((node.exe --version) -ne 'v26.15.0' -or (pnpm.cmd --version) -ne '12.29.0') {throw 'Unsupported tooling'}
@@ -37,7 +37,7 @@ try {
     # Limit Tauri to the normal NSIS installer without generating the separate updater artifact.
     '{"bundle":{"createUpdaterArtifacts":false}}' | Set-Content -Encoding ascii C:\ncb\bundle.json
     MustRun 'pnpm.cmd' @('tauri','build','--target',$triple,'--bundles','nsis','--config','C:\ncb\bundle.json','--','--locked')
-    if ($job.patch) {AssertHash $job.patch.path $job.patch.after}
+    if ($job.patch) {foreach ($item in $job.patch.files.PSObject.Properties) { AssertHash $item.Name $item.Value.after }}
     $result=@(Get-ChildItem "target\$triple\release\bundle\nsis\*-setup.exe")
     if ($result.Count -ne 1) {throw 'Missing or ambiguous installer'}
     Copy-Item $result[0].FullName C:\ncb\candidate.exe

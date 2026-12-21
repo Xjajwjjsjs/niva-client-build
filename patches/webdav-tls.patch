@@ -1,10 +1,113 @@
 --- a/src-tauri/src/core/backup.rs
 +++ b/src-tauri/src/core/backup.rs
-@@ -105,7 +105,6 @@
+@@ -17,6 +17,32 @@
+ use tokio::{fs, time::timeout};
+ use tristr::alias::String;
+ 
++fn valid_endpoint(url: &reqwest::Url) -> bool {
++    url.scheme() == "https"
++        && url.host_str().is_some()
++        && url.username().is_empty()
++        && url.password().is_none()
++        && url.fragment().is_none()
++}
++
++pub(crate) fn validate_webdav_url(value: &str) -> bool {
++    reqwest::Url::parse(value).is_ok_and(|url| valid_endpoint(&url))
++}
++
++fn webdav_redirects() -> reqwest::redirect::Policy {
++    reqwest::redirect::Policy::custom(|attempt| {
++        let target = attempt.url();
++        if attempt.previous().len() < 5
++            && valid_endpoint(target)
++            && attempt.previous().first().is_some_and(|first| first.origin() == target.origin())
++        {
++            attempt.follow()
++        } else {
++            attempt.error("WebDAV redirect refused")
++        }
++    })
++}
++
+ const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
+ 
+ const TIMEOUT_UPLOAD: u64 = 300;
+@@ -101,20 +127,18 @@
+             }
+         };
+ 
++        if !validate_webdav_url(config.url.as_str()) {
++            return Err(anyhow::Error::msg("A valid WebDAV HTTPS URL is required"));
++        }
++
+         let client = reqwest_dav::ClientBuilder::new()
              .set_agent(
                  reqwest::Client::builder()
                      .use_rustls_tls()
 -                    .danger_accept_invalid_certs(true)
++                    .https_only(true)
                      .timeout(Duration::from_secs(op.timeout()))
                      .user_agent(format!("clash-verge/{APP_VERSION} ({OS} WebDAV-Client)"))
-                     .redirect(reqwest::redirect::Policy::custom(|attempt| {
+-                    .redirect(reqwest::redirect::Policy::custom(|attempt| {
+-                        if attempt.previous().len() >= 5 {
+-                            attempt.error("重定向次数过多")
+-                        } else {
+-                            attempt.follow()
+-                        }
+-                    }))
++                    .redirect(webdav_redirects())
+                     .build()?,
+             )
+             .set_host(config.url.into())
+--- a/src-tauri/src/cmd/webdav.rs
++++ b/src-tauri/src/cmd/webdav.rs
+@@ -13,6 +13,11 @@
+     username: std::string::String,
+     password: std::string::String,
+ ) -> CmdResult<()> {
++    if !(url.is_empty() && username.is_empty() && password.is_empty())
++        && !core::backup::validate_webdav_url(&url)
++    {
++        return Err(super::CommandFailure::coded("webdav_https_required", "A valid WebDAV HTTPS URL is required"));
++    }
+     let url: String = url.into();
+     let username: String = username.into();
+     let password: String = password.into();
+--- a/src-tauri/src/lib.rs
++++ b/src-tauri/src/lib.rs
+@@ -128,10 +128,33 @@
+         Ok(())
+     }
+ 
++    fn allow_app_command(command: &str, view: &str, window: &str, no_grant: bool) -> bool {
++        let sensitive = command.contains("config")
++            || command.contains("webdav")
++            || command.contains("profile")
++            || command.contains("backup")
++            || matches!(command,
++                "get_clash_info" | "get_runtime_yaml" | "save_proxy_ports" | "get_proxy_view"
++                | "patch_clash_mode" | "change_clash_core" | "set_dns_override"
++                | "get_runtime_logs" | "get_clash_logs" | "export_diagnostic_info"
++                | "copy_clash_env" | "record_selected_node" | "switch_proxy_node"
++                | "sync_runtime_providers" | "get_runtime_state" | "open_app_dir");
++        !sensitive || (no_grant && view == "main" && window == "main")
++    }
++
+     pub fn generate_handlers() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync + 'static {
+         {
+             let builder = crate::ipc::builder();
+-            move |invoke| builder.invoke_handler()(invoke)
++            move |invoke: tauri::ipc::Invoke<tauri::Wry>| {
++                let view = invoke.message.webview();
++                // Tauri rejects remote requests without an explicit ACL grant before this handler.
++                // No application grant is needed for the packaged local page in this build.
++                if !allow_app_command(invoke.message.command(), view.label(), view.window().label(), invoke.acl.is_none()) {
++                    invoke.resolver.reject("Command restricted to the local main window");
++                    return true;
++                }
++                builder.invoke_handler()(invoke)
++            }
+         }
+     }
+ }
